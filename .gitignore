@@ -1,0 +1,11 @@
+*.exe
+*.o
+*.map
+*.elf
+*.bin
+*.hex
+*.out
+build/
+.vscode/
+.DS_Store
+Thumbs.db
