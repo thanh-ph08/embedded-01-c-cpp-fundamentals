@@ -23,6 +23,8 @@
       --red-soft: rgba(248, 113, 113, 0.14);
       --purple: #a78bfa;
       --purple-soft: rgba(167, 139, 250, 0.14);
+      --orange: #fb923c;
+      --orange-soft: rgba(251, 146, 60, 0.14);
       --mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
       --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
       --shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
@@ -45,28 +47,54 @@
       --red-soft: rgba(220, 38, 38, 0.11);
       --purple: #6d28d9;
       --purple-soft: rgba(109, 40, 217, 0.11);
+      --orange: #c2410c;
+      --orange-soft: rgba(194, 65, 12, 0.11);
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
+
+    /* CSS-powered bilingual switching */
+    html[lang="vi"] .lang-en { display: none !important; }
+    html[lang="en"] .lang-vi { display: none !important; }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.62; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.66;
+    }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
     code, pre { font-family: var(--mono); }
+    code {
+      font-size: 0.86em;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+    /* Navbar */
     .navbar {
-      position: sticky; top: 0; z-index: 100;
-      background: rgba(11, 17, 32, 0.9); backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 120;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
     }
-    [data-theme="light"] .navbar { background: rgba(255, 255, 255, 0.92); }
+    [data-theme="light"] .navbar { background: rgba(255, 255, 255, 0.94); }
     .nav-inner {
-      max-width: 1140px; margin: 0 auto; padding: 10px 18px;
+      max-width: 1280px; margin: 0 auto; padding: 10px 18px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
     .nav-left, .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .btn {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
       border-radius: 8px; border: 1px solid var(--border); background: var(--card);
-      color: var(--text); font-size: 0.83rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+      color: var(--text); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+      transition: all 0.15s ease;
     }
     .btn:hover { background: var(--card-hover); border-color: var(--accent); text-decoration: none; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #06131f; }
@@ -76,146 +104,171 @@
     .lang-toggle button.active { background: var(--accent); color: #06131f; }
     [data-theme="light"] .lang-toggle button.active { color: #fff; }
 
-    .container { max-width: 1140px; margin: 0 auto; padding: 24px 18px 68px; }
+    /* Two-column Layout */
+    .layout {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 18px 72px;
+      display: grid;
+      grid-template-columns: 265px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      top: 68px;
+      max-height: calc(100vh - 86px);
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .toc-heading {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toc-list a {
+      display: block;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      border-left: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .toc-list a:hover { color: var(--text); background: var(--bg-elev); text-decoration: none; }
+    .toc-list a.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-left-color: var(--accent);
+      font-weight: 600;
+    }
+    .toc-sub { list-style: none; margin: 2px 0 4px 12px; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+    .toc-sub a { font-size: 0.76rem; padding: 3px 8px; }
+    .mobile-toc { display: none; margin-bottom: 16px; }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .mobile-toc { display: block; }
+    }
+
+    /* Main Content */
+    .main { max-width: 880px; width: 100%; }
     .hero {
       background: linear-gradient(135deg, var(--card), var(--bg-elev));
-      border: 1px solid var(--border); border-radius: 16px; padding: 26px;
-      box-shadow: var(--shadow); margin-bottom: 24px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
     }
     .eyebrow {
-      display: inline-block; font-family: var(--mono); font-size: 0.76rem; font-weight: 700;
+      display: inline-block; font-family: var(--mono); font-size: 0.74rem; font-weight: 700;
       color: var(--green); background: var(--green-soft); border: 1px solid var(--green);
       padding: 3px 10px; border-radius: 999px; margin-bottom: 10px;
     }
-    .hero h1 { margin: 0 0 8px; font-size: clamp(1.55rem, 3vw, 2.2rem); }
-    .hero p { margin: 0; color: var(--muted); max-width: 820px; }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(1.55rem, 3vw, 2.2rem); line-height: 1.22; }
+    .hero p { margin: 0 0 14px; color: var(--muted); }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+    .meta-pill {
+      font-family: var(--mono); font-size: 0.74rem; padding: 4px 10px;
+      border-radius: 7px; background: var(--bg-elev); border: 1px solid var(--border); color: var(--text);
+    }
 
-    .module {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 22px; margin-bottom: 22px; box-shadow: var(--shadow);
+    section.chapter {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 72px;
     }
-    .module-head {
-      display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap;
+    .sec-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 8px;
     }
-    .mod-tag {
+    .sec-head-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sec-tag {
       font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
       padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent);
     }
-    .module h2 { margin: 0; font-size: 1.24rem; }
-    .module-lead { color: var(--muted); font-size: 0.92rem; margin: 0 0 16px; }
+    .chapter h2 { margin: 0; font-size: 1.32rem; }
+    .sec-lead { color: var(--muted); font-size: 0.93rem; margin: 0 0 16px; }
+    h3.sub-h { margin: 18px 0 8px; font-size: 1.03rem; scroll-margin-top: 78px; }
 
-    /* Module 1: Flash vs SRAM */
-    .mem-grid {
-      display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 16px; align-items: stretch;
+    /* Expandable Subsections */
+    details.deep {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      scroll-margin-top: 78px;
     }
-    @media (max-width: 880px) { .mem-grid { grid-template-columns: 1fr; } }
-    .mem-bank {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
-      display: flex; flex-direction: column; gap: 8px;
+    details.deep summary {
+      padding: 12px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      list-style: none;
+      background: var(--bg-elev);
+      transition: background 0.15s ease;
     }
-    .bank-title {
-      font-family: var(--mono); font-size: 0.82rem; font-weight: 700;
-      display: flex; justify-content: space-between; align-items: center; padding-bottom: 6px;
-      border-bottom: 1px dashed var(--border);
-    }
-    .seg-btn {
-      width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 12px; background: var(--card); color: var(--text); cursor: pointer;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      transition: all 0.15s ease;
-    }
-    .seg-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
-    .seg-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-    .seg-name { font-family: var(--mono); font-weight: 700; font-size: 0.88rem; }
-    .seg-sub { font-size: 0.76rem; color: var(--muted); }
-    .seg-tag { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 5px; }
-    .s-text { border-left: 4px solid #38bdf8; }
-    .s-rodata { border-left: 4px solid #34d399; }
-    .s-data { border-left: 4px solid #fbbf24; }
-    .s-bss { border-left: 4px solid #a78bfa; }
-    .s-heap { border-left: 4px solid #fb923c; }
-    .s-free { border-left: 4px dashed var(--muted); opacity: 0.78; }
-    .s-stack { border-left: 4px solid #f87171; }
+    details.deep summary::-webkit-details-marker { display: none; }
+    details.deep summary:hover { background: var(--card-hover); }
+    details.deep[open] summary { border-bottom: 1px solid var(--border); }
+    .sum-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sum-arrow { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); transition: transform 0.15s ease; }
+    details.deep[open] .sum-arrow { transform: rotate(90deg); color: var(--accent); }
+    .deep-body { padding: 15px 16px; font-size: 0.91rem; }
+    .deep-body p { margin: 0 0 10px; }
+    .deep-body ul { margin: 6px 0 12px; padding-left: 20px; }
+    .deep-body li { margin-bottom: 5px; }
 
-    .inspector {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-      display: flex; flex-direction: column; gap: 10px;
+    /* 4-Axis Grid (Bản chất / Xài ở đâu / Làm gì / Khi nào dùng) */
+    .axis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
     }
-    .insp-row { display: grid; grid-template-columns: 120px 1fr; gap: 8px; font-size: 0.86rem; }
-    .insp-label { color: var(--muted); font-weight: 600; }
+    .axis-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.85rem;
+    }
+    .axis-card strong {
+      display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em;
+      margin-bottom: 4px; font-family: var(--mono);
+    }
+    .ax-what strong { color: var(--accent); }
+    .ax-where strong { color: var(--purple); }
+    .ax-do strong { color: var(--green); }
+    .ax-when strong { color: var(--amber); }
+
+    /* Badges & Code */
+    .seg-tag { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
     .code-box {
       background: #070c17; color: #dbeafe; border: 1px solid var(--border);
-      border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 0.82rem;
-      overflow-x: auto; white-space: pre-wrap; margin: 0;
+      border-radius: 10px; padding: 12px 14px; font-family: var(--mono); font-size: 0.8rem;
+      line-height: 1.55; overflow-x: auto; white-space: pre; margin: 10px 0 0;
     }
     [data-theme="light"] .code-box { background: #0f172a; color: #e2e8f0; }
-
-    /* Module 2: Simulator */
-    .sim-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px; }
-    @media (max-width: 820px) { .sim-grid { grid-template-columns: 1fr; } }
-    .controls {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    .ctrl-group label { display: block; font-size: 0.82rem; color: var(--muted); font-weight: 600; margin-bottom: 5px; }
-    .ctrl-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .pill-btn {
-      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); font-size: 0.83rem; font-weight: 600; cursor: pointer;
-    }
-    .pill-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-    .chk-label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.86rem; cursor: pointer; margin-right: 12px; }
-    .chk-label input { accent-color: var(--accent); width: 15px; height: 15px; }
-    .sim-out {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
-    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    @media (max-width: 520px) { .metric-row { grid-template-columns: 1fr; } }
-    .metric {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
-    }
-    .metric-k { font-size: 0.75rem; color: var(--muted); }
-    .metric-v { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
-    .alert-box {
-      padding: 10px 12px; border-radius: 10px; font-size: 0.86rem; border: 1px solid var(--border);
-    }
-    .alert-ok { background: var(--green-soft); border-color: var(--green); }
-    .alert-warn { background: var(--amber-soft); border-color: var(--amber); }
-    .alert-danger { background: var(--red-soft); border-color: var(--red); }
-
-    /* Module 3: Startup Stepper */
-    .step-track {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px;
-    }
-    .step-pill {
-      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg-elev); color: var(--muted); font-family: var(--mono); font-size: 0.76rem; cursor: pointer;
-    }
-    .step-pill.active { background: var(--accent); border-color: var(--accent); color: #06131f; font-weight: 700; }
-    [data-theme="light"] .step-pill.active { color: #fff; }
-    .step-pill.done { border-color: var(--green); color: var(--green); }
-    .hw-state {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0;
-    }
-    .hw-box {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
-    }
-    .hw-box-k { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
-    .hw-box-v { font-family: var(--mono); font-size: 0.86rem; font-weight: 700; margin-top: 3px; }
-    .hw-box.lit { border-color: var(--green); background: var(--green-soft); }
-
-    /* Module 4: Tabs & Bugs */
-    .tab-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-    .bugs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
-    .bug-card {
-      background: var(--bg-elev); border: 1px solid var(--border); border-top: 3px solid var(--amber);
-      border-radius: 10px; padding: 13px;
-    }
-    .bug-card h4 { margin: 0 0 6px; font-size: 0.94rem; }
-    .bug-card p { margin: 0; font-size: 0.84rem; color: var(--muted); }
-
-    /* Module 5: Lab */
     .cmd-wrap { position: relative; }
     .copy-btn {
       position: absolute; top: 8px; right: 8px; font-size: 0.74rem; padding: 4px 9px;
@@ -223,31 +276,154 @@
     }
     .copy-btn:hover { background: #334155; }
 
-    /* Module 6: Quiz */
-    .quiz-item {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 12px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 9px 11px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--bg-elev); font-weight: 700; color: var(--text); }
+    td { background: var(--card); }
+
+    /* Callouts */
+    .callout {
+      padding: 11px 14px; border-radius: 10px; font-size: 0.87rem; margin: 12px 0;
+      border: 1px solid var(--border); border-left-width: 4px;
     }
-    .quiz-q { font-weight: 600; margin-bottom: 10px; font-size: 0.94rem; }
-    .quiz-opts { display: flex; flex-direction: column; gap: 7px; }
+    .c-info { background: var(--accent-soft); border-left-color: var(--accent); }
+    .c-ok { background: var(--green-soft); border-left-color: var(--green); }
+    .c-warn { background: var(--amber-soft); border-left-color: var(--amber); }
+    .c-danger { background: var(--red-soft); border-left-color: var(--red); }
+
+    /* Interactive Pipeline (0.1) */
+    .pipeline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+    .pipe-btn {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; color: var(--text); cursor: pointer; text-align: left;
+      font-family: var(--mono); font-size: 0.78rem; transition: all 0.15s ease;
+    }
+    .pipe-btn:hover { border-color: var(--accent); }
+    .pipe-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .pipe-arrow { color: var(--muted); font-weight: 700; }
+    .inspector {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 15px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .insp-row { display: grid; grid-template-columns: 125px 1fr; gap: 8px; font-size: 0.85rem; }
+    .insp-label { color: var(--muted); font-weight: 600; }
+
+    /* App Cards (0.3) */
+    .cards-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 10px; }
+    .mini-card {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 11px; padding: 13px;
+      font-size: 0.86rem;
+    }
+    .mini-card h4 { margin: 0 0 6px; font-size: 0.92rem; }
+    .mini-card p { margin: 0; color: var(--muted); }
+
+    /* Interactive Memory Map */
+    .mem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .mem-grid { grid-template-columns: 1fr; } }
+    .mem-bank {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 13px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .bank-title {
+      font-family: var(--mono); font-size: 0.8rem; font-weight: 700;
+      display: flex; justify-content: space-between; padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .seg-btn {
+      width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 11px; background: var(--card); color: var(--text); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .seg-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .seg-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .seg-name { font-family: var(--mono); font-weight: 700; font-size: 0.85rem; }
+    .seg-sub { font-size: 0.74rem; color: var(--muted); }
+    .s-text { border-left: 4px solid #38bdf8; }
+    .s-rodata { border-left: 4px solid #34d399; }
+    .s-data { border-left: 4px solid #fbbf24; }
+    .s-bss { border-left: 4px solid #a78bfa; }
+    .s-heap { border-left: 4px solid #fb923c; }
+    .s-free { border-left: 4px dashed var(--muted); opacity: 0.82; }
+    .s-stack { border-left: 4px solid #f87171; }
+
+    /* Heap Fragmentation Diagram */
+    .frag-bar {
+      display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+      height: 36px; margin: 10px 0; font-family: var(--mono); font-size: 0.72rem; font-weight: 700;
+    }
+    .frag-used { background: var(--red-soft); color: var(--red); display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border); }
+    .frag-free { background: var(--green-soft); color: var(--green); display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border); }
+
+    /* Variable Simulator */
+    .sim-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 14px; }
+    @media (max-width: 780px) { .sim-grid { grid-template-columns: 1fr; } }
+    .controls, .sim-out {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .ctrl-group label { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .ctrl-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .pill-btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .pill-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .chk-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; cursor: pointer; margin-right: 10px; }
+    .chk-label input { accent-color: var(--accent); width: 15px; height: 15px; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    .metric-k { font-size: 0.72rem; color: var(--muted); }
+    .metric-v { font-family: var(--mono); font-size: 1rem; font-weight: 700; }
+
+    /* Startup Stepper */
+    .step-track { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .step-pill {
+      padding: 5px 9px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg-elev); color: var(--muted); font-family: var(--mono); font-size: 0.74rem; cursor: pointer;
+    }
+    .step-pill.active { background: var(--accent); border-color: var(--accent); color: #06131f; font-weight: 700; }
+    [data-theme="light"] .step-pill.active { color: #fff; }
+    .step-pill.done { border-color: var(--green); color: var(--green); }
+    .hw-state { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; margin-bottom: 10px; }
+    .hw-box { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    .hw-box-k { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+    .hw-box-v { font-family: var(--mono); font-size: 0.84rem; font-weight: 700; margin-top: 2px; }
+    .hw-box.lit { border-color: var(--green); background: var(--green-soft); }
+
+    /* Bad vs Good comparison */
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    @media (max-width: 700px) { .compare-grid { grid-template-columns: 1fr; } }
+    .cmp-box { border-radius: 10px; padding: 10px 12px; border: 1px solid var(--border); background: var(--card); }
+    .cmp-bad { border-top: 3px solid var(--red); }
+    .cmp-good { border-top: 3px solid var(--green); }
+    .cmp-label { font-family: var(--mono); font-size: 0.74rem; font-weight: 700; margin-bottom: 4px; }
+
+    /* Quiz */
+    .quiz-item { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 11px; padding: 14px; margin-bottom: 11px; }
+    .quiz-q { font-weight: 600; margin-bottom: 9px; font-size: 0.92rem; }
+    .quiz-opts { display: flex; flex-direction: column; gap: 6px; }
     .quiz-opt {
-      text-align: left; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); font-size: 0.86rem; cursor: pointer;
+      text-align: left; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 0.85rem; cursor: pointer;
     }
     .quiz-opt:hover:not(:disabled) { border-color: var(--accent); }
-    .quiz-opt.correct { background: var(--green-soft); border-color: var(--green); color: var(--text); font-weight: 600; }
+    .quiz-opt.correct { background: var(--green-soft); border-color: var(--green); font-weight: 600; }
     .quiz-opt.wrong { background: var(--red-soft); border-color: var(--red); }
     .quiz-exp { margin-top: 8px; font-size: 0.84rem; color: var(--muted); padding: 8px 10px; border-radius: 8px; background: var(--card); border-left: 3px solid var(--accent); }
 
-    /* Footer */
-    .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    /* Refs & Footer */
+    .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
     .ref-card {
-      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px 13px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .ref-card small { color: var(--muted); display: block; font-size: 0.78rem; }
+    .ref-card small { display: block; color: var(--muted); font-size: 0.78rem; }
     footer {
-      margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
-      color: var(--muted); font-size: 0.84rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.83rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
   </style>
 </head>
@@ -255,9 +431,9 @@
   <header class="navbar">
     <div class="nav-inner">
       <div class="nav-left">
-        <a class="btn" href="./index.html" data-i18n="nav_ch1">← Chương 01</a>
-        <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/" data-i18n="nav_hub">Hub</a>
-        <strong style="font-size:0.9rem;" data-i18n="nav_title">Bài 01: Mô hình bộ nhớ nhúng</strong>
+        <a class="btn" href="./index.html"><span class="lang-vi">← Chương 01</span><span class="lang-en">← Chapter 01</span></a>
+        <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/">Hub</a>
+        <strong style="font-size:0.9rem;"><span class="lang-vi">Bài 01: Mô hình bộ nhớ nhúng</span><span class="lang-en">Lesson 01: Embedded Memory Model</span></strong>
       </div>
       <div class="nav-right">
         <div class="lang-toggle">
@@ -270,554 +446,806 @@
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <span class="eyebrow" data-i18n="eyebrow">CHƯƠNG 01 · BÀI 01 · INTERACTIVE LAB</span>
-      <h1 data-i18n="hero_title">Mô hình bộ nhớ nhúng (Embedded Memory Model)</h1>
-      <p data-i18n="hero_desc">Vi điều khiển không có OS/MMU cứu hộ khi tràn bộ nhớ. Hiểu rõ biến nằm ở Flash hay SRAM, thuộc phân vùng nào (.text, .rodata, .data, .bss, Heap, Stack) và điều gì xảy ra trước main() là nền tảng sống còn để viết firmware tin cậy.</p>
-    </section>
+  <div class="layout">
+    <!-- Sticky Left Hierarchical Sidebar TOC -->
+    <aside class="sidebar" aria-label="Table of contents">
+      <div class="toc-heading"><span class="lang-vi">Mục lục cây (Lớn → Nhỏ)</span><span class="lang-en">Contents (Big → Detail)</span></div>
+      <ul class="toc-list" id="toc-list">
+        <li>
+          <a href="#sec-0"><span class="lang-vi">0. Bức tranh lớn</span><span class="lang-en">0. Big Picture</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-0-1"><span class="lang-vi">0.1 Pipeline C → Chip</span><span class="lang-en">0.1 C → Chip Pipeline</span></a></li>
+            <li><a href="#sub-0-2"><span class="lang-vi">0.2 PC vs STM32 vs ESP32</span><span class="lang-en">0.2 PC vs STM32 vs ESP32</span></a></li>
+            <li><a href="#sub-0-3"><span class="lang-vi">0.3 Xài ở đâu thực tế?</span><span class="lang-en">0.3 Real-world Uses</span></a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#sec-1"><span class="lang-vi">1. Phần cứng: Flash vs SRAM</span><span class="lang-en">1. Hardware: Flash vs SRAM</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-1-1">1.1 Flash (ROM)</a></li>
+            <li><a href="#sub-1-2">1.2 SRAM (RAM)</a></li>
+            <li><a href="#sub-1-3">1.3 STM32 vs ESP32-S3</a></li>
+            <li><a href="#sub-1-map"><span class="lang-vi">Bản đồ tương tác</span><span class="lang-en">Interactive Map</span></a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#sec-2"><span class="lang-vi">2. Chi tiết 6 phân vùng</span><span class="lang-en">2. The 6 Memory Segments</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-2-1">2.1 .text</a></li>
+            <li><a href="#sub-2-2">2.2 .rodata</a></li>
+            <li><a href="#sub-2-3">2.3 .data (LMA/VMA)</a></li>
+            <li><a href="#sub-2-4">2.4 .bss</a></li>
+            <li><a href="#sub-2-5">2.5 Stack</a></li>
+            <li><a href="#sub-2-6">2.6 Heap</a></li>
+            <li><a href="#sub-2-7"><span class="lang-vi">2.7 Bảng quyết định</span><span class="lang-en">2.7 Decision Matrix</span></a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#sec-3"><span class="lang-vi">3. Linker, Startup &amp; .map</span><span class="lang-en">3. Linker, Startup &amp; .map</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-3-1">3.1 Linker Script (.ld)</a></li>
+            <li><a href="#sub-3-2">3.2 Reset_Handler</a></li>
+            <li><a href="#sub-3-3">3.3 .map / size / nm</a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-4"><span class="lang-vi">4. 4 Bẫy: Bad vs Good</span><span class="lang-en">4. 4 Traps: Bad vs Good</span></a></li>
+        <li><a href="#sec-5"><span class="lang-vi">5. Thực hành Lab 01</span><span class="lang-en">5. Hands-on Lab 01</span></a></li>
+        <li><a href="#sec-6"><span class="lang-vi">6. Quiz (6 câu tình huống)</span><span class="lang-en">6. Scenario Quiz (6Q)</span></a></li>
+        <li><a href="#sec-7"><span class="lang-vi">7. Mini-Project 01 &amp; Docs</span><span class="lang-en">7. Mini-Project 01 &amp; Docs</span></a></li>
+      </ul>
+    </aside>
 
-    <!-- MODULE 1: Interactive Memory Map Explorer -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag">MODULE 01</span>
-        <h2 data-i18n="m1_title">Khám phá bản đồ Flash vs SRAM (Click vào từng phân vùng)</h2>
-      </div>
-      <p class="module-lead" data-i18n="m1_lead">Ví dụ điển hình trên STM32F411 (512 KB Flash, 128 KB SRAM). Chọn một phân vùng để soi nơi lưu trữ, ký hiệu `nm` và ví dụ C thực tế.</p>
+    <!-- Main Column -->
+    <main class="main">
+      <!-- Mobile TOC -->
+      <details class="deep mobile-toc">
+        <summary><span class="sum-left"><span class="lang-vi">☰ Mục lục nhanh</span><span class="lang-en">☰ Quick Contents</span></span><span class="sum-arrow">▸</span></summary>
+        <div class="deep-body">
+          <ul class="toc-list">
+            <li><a href="#sec-0"><span class="lang-vi">0. Bức tranh lớn</span><span class="lang-en">0. Big Picture</span></a></li>
+            <li><a href="#sec-1"><span class="lang-vi">1. Phần cứng: Flash vs SRAM</span><span class="lang-en">1. Hardware: Flash vs SRAM</span></a></li>
+            <li><a href="#sec-2"><span class="lang-vi">2. Chi tiết 6 phân vùng</span><span class="lang-en">2. The 6 Memory Segments</span></a></li>
+            <li><a href="#sec-3"><span class="lang-vi">3. Linker, Startup &amp; .map</span><span class="lang-en">3. Linker, Startup &amp; .map</span></a></li>
+            <li><a href="#sec-4"><span class="lang-vi">4. 4 Bẫy: Bad vs Good</span><span class="lang-en">4. 4 Traps: Bad vs Good</span></a></li>
+            <li><a href="#sec-5"><span class="lang-vi">5. Thực hành Lab 01</span><span class="lang-en">5. Hands-on Lab 01</span></a></li>
+            <li><a href="#sec-6"><span class="lang-vi">6. Quiz (6 câu tình huống)</span><span class="lang-en">6. Scenario Quiz (6Q)</span></a></li>
+            <li><a href="#sec-7"><span class="lang-vi">7. Mini-Project 01 &amp; Docs</span><span class="lang-en">7. Mini-Project 01 &amp; Docs</span></a></li>
+          </ul>
+        </div>
+      </details>
 
-      <div class="mem-grid">
-        <div class="mem-bank">
-          <div class="bank-title">
-            <span>FLASH (Non-volatile)</span>
-            <span style="color:var(--muted);">0x08000000 · 512 KB</span>
+      <!-- Hero -->
+      <section class="hero">
+        <span class="eyebrow"><span class="lang-vi">CHƯƠNG 01 · BÀI 01 · GIÁO TRÌNH SÂU (TOP-DOWN)</span><span class="lang-en">CHAPTER 01 · LESSON 01 · DEEP-DIVE TEXTBOOK</span></span>
+        <h1><span class="lang-vi">Mô hình bộ nhớ nhúng (Embedded Memory Model)</span><span class="lang-en">Embedded Memory Model</span></h1>
+        <p>
+          <span class="lang-vi">Mỗi phần lớn đều đi từ <strong>bức tranh tổng thể → từng phần con</strong>, trả lời rõ 4 câu hỏi: <strong>Bản chất là gì? Xài ở đâu? Làm gì? Khi nào dùng / tránh?</strong> để bạn áp dụng thẳng vào STM32, ESP32 và Robotics.</span>
+          <span class="lang-en">Every section progresses <strong>big picture → deep sub-parts</strong>, answering 4 questions: <strong>What is it? Where is it used? What does it do? When to use or avoid it?</strong> so you can apply it directly to STM32, ESP32, and Robotics.</span>
+        </p>
+        <div class="hero-meta">
+          <span class="meta-pill">STM32F411 (512 KB Flash / 128 KB SRAM)</span>
+          <span class="meta-pill">ESP32-S3 (SPI Flash + IRAM/DRAM)</span>
+          <span class="meta-pill">PC Lab: gcc / size / nm / .map</span>
+        </div>
+      </section>
+
+      <!-- SECTION 0: BIG PICTURE -->
+      <section class="chapter" id="sec-0">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag">0</span>
+            <h2><span class="lang-vi">Bức tranh lớn: Code C biến thành gì bên trong vi điều khiển?</span><span class="lang-en">The Big Picture: What Does Your C Code Become Inside an MCU?</span></h2>
           </div>
-          <button class="seg-btn s-text active" data-seg="text" onclick="selectSeg('text')">
-            <div><div class="seg-name">.text</div><div class="seg-sub" data-i18n="seg_text_sub">Vector Table + Mã máy</div></div>
-            <span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">T / t</span>
-          </button>
-          <button class="seg-btn s-rodata" data-seg="rodata" onclick="selectSeg('rodata')">
-            <div><div class="seg-name">.rodata (.rdata)</div><div class="seg-sub" data-i18n="seg_ro_sub">Hằng số const, chuỗi literal</div></div>
-            <span class="seg-tag" style="background:var(--green-soft);color:var(--green);">R / r</span>
-          </button>
-          <button class="seg-btn s-data" data-seg="data_lma" onclick="selectSeg('data_lma')">
-            <div><div class="seg-name">.data (LMA)</div><div class="seg-sub" data-i18n="seg_dlma_sub">Bản sao khởi tạo khác 0</div></div>
-            <span class="seg-tag" style="background:var(--amber-soft);color:var(--amber);">LMA</span>
-          </button>
+        </div>
+        <p class="sec-lead">
+          <span class="lang-vi">Trước khi học thuộc 6 cái tên <code>.text</code>, <code>.rodata</code>, <code>.data</code>, <code>.bss</code>, <code>Heap</code>, <code>Stack</code>, hãy nhìn toàn cảnh hành trình của một dòng code C từ lúc bạn gõ trên bàn phím cho đến lúc CPU chạy nó trên bo mạch.</span>
+          <span class="lang-en">Before memorizing <code>.text</code>, <code>.rodata</code>, <code>.data</code>, <code>.bss</code>, <code>Heap</code>, and <code>Stack</code>, view the full journey of a C line from your editor to the silicon executing it.</span>
+        </p>
+
+        <h3 class="sub-h" id="sub-0-1"><span class="lang-vi">0.1 Pipeline tương tác: Từ Code C → Chip chạy</span><span class="lang-en">0.1 Interactive Pipeline: C Code → Running MCU</span></h3>
+        <div class="pipeline" id="pipeline"></div>
+        <div class="inspector" id="pipe-inspector"></div>
+
+        <h3 class="sub-h" id="sub-0-2"><span class="lang-vi">0.2 Tại sao tư duy PC / Arduino thất bại trên hệ thống nhúng?</span><span class="lang-en">0.2 Why PC / Arduino Habits Fail on Microcontrollers</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-vi">Tiêu chí</span><span class="lang-en">Factor</span></th>
+                <th>PC (Windows / Linux)</th>
+                <th>STM32F411 (BlackPill)</th>
+                <th>ESP32-S3 (ESP-IDF)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><span class="lang-vi">Bộ nhớ chương trình</span><span class="lang-en">Program Memory</span></strong></td>
+                <td>SSD/HDD 256–2000 GB</td>
+                <td>512 KB Flash (nội bộ)</td>
+                <td>4–16 MB SPI Flash (ngoài)</td>
+              </tr>
+              <tr>
+                <td><strong>RAM</strong></td>
+                <td>8–32 GB DRAM</td>
+                <td><strong>128 KB SRAM</strong></td>
+                <td>~512 KB SRAM (IRAM + DRAM)</td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-vi">Bảo vệ bộ nhớ (MMU)</span><span class="lang-en">Memory Protection (MMU)</span></strong></td>
+                <td><span class="lang-vi">Có OS + MMU cách ly tiến trình</span><span class="lang-en">Yes — OS + MMU isolates apps</span></td>
+                <td><span class="lang-vi">Không có OS/MMU</span><span class="lang-en">No OS / No MMU</span></td>
+                <td><span class="lang-vi">FreeRTOS (không MMU kiểu Linux)</span><span class="lang-en">FreeRTOS (no Linux-style MMU)</span></td>
+              </tr>
+              <tr>
+                <td><strong><span class="lang-vi">Khi tràn bộ nhớ</span><span class="lang-en">On Overflow</span></strong></td>
+                <td><span class="lang-vi">OS đóng riêng app đó</span><span class="lang-en">OS kills just that process</span></td>
+                <td><strong>HardFault</strong> / <span class="lang-vi">ghi đè dữ liệu âm thầm</span><span class="lang-en">silent corruption</span></td>
+                <td><strong>Guru Meditation Panic</strong> / Reboot</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <div class="mem-bank">
-          <div class="bank-title">
-            <span>SRAM (Volatile)</span>
-            <span style="color:var(--muted);">0x20000000 · 128 KB</span>
+        <h3 class="sub-h" id="sub-0-3"><span class="lang-vi">0.3 Bản đồ ứng dụng thực tế — Kiến thức này xài ở đâu?</span><span class="lang-en">0.3 Where Will You Actually Use This?</span></h3>
+        <div class="cards-2">
+          <div class="mini-card">
+            <h4>1. <span class="lang-vi">Điều khiển động cơ / Robot (FOC, PID)</span><span class="lang-en">Motor Control / Robotics (FOC, PID)</span></h4>
+            <p><span class="lang-vi">Bảng <code>sin/cos</code> 1024 điểm và hệ số lọc số phải nằm ở <code>.rodata</code> (Flash) để không nuốt sạch SRAM quý giá dành cho vòng lặp điều khiển 10 kHz.</span><span class="lang-en">1024-point <code>sin/cos</code> LUTs and filter coefficients belong in <code>.rodata</code> (Flash) so SRAM stays free for 10 kHz control loops.</span></p>
           </div>
-          <button class="seg-btn s-data" data-seg="data_vma" onclick="selectSeg('data_vma')">
-            <div><div class="seg-name">.data (VMA)</div><div class="seg-sub" data-i18n="seg_dvma_sub">Biến toàn cục/static != 0</div></div>
-            <span class="seg-tag" style="background:var(--amber-soft);color:var(--amber);">D / d</span>
-          </button>
-          <button class="seg-btn s-bss" data-seg="bss" onclick="selectSeg('bss')">
-            <div><div class="seg-name">.bss</div><div class="seg-sub" data-i18n="seg_bss_sub">Chưa khởi tạo hoặc = 0</div></div>
-            <span class="seg-tag" style="background:var(--purple-soft);color:var(--purple);">B / b</span>
-          </button>
-          <button class="seg-btn s-heap" data-seg="heap" onclick="selectSeg('heap')">
-            <div><div class="seg-name">Heap ↑</div><div class="seg-sub" data-i18n="seg_heap_sub">malloc / new (tăng lên)</div></div>
-            <span class="seg-tag" style="background:var(--amber-soft);color:#fb923c;">DYN</span>
-          </button>
-          <button class="seg-btn s-free" data-seg="free" onclick="selectSeg('free')">
-            <div><div class="seg-name" data-i18n="seg_free_name">Vùng trống</div><div class="seg-sub" data-i18n="seg_free_sub">Ranh giới an toàn Heap ↔ Stack</div></div>
-            <span class="seg-tag" style="color:var(--muted);">FREE</span>
-          </button>
-          <button class="seg-btn s-stack" data-seg="stack" onclick="selectSeg('stack')">
-            <div><div class="seg-name">Stack ↓</div><div class="seg-sub" data-i18n="seg_stack_sub">Biến cục bộ, lời gọi hàm (giảm xuống)</div></div>
-            <span class="seg-tag" style="background:var(--red-soft);color:var(--red);">SP</span>
-          </button>
-        </div>
-
-        <div class="inspector">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <strong id="insp-title" style="font-family:var(--mono);font-size:1.05rem;">.text</strong>
-            <span id="insp-badge" class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">nm: T / t</span>
+          <div class="mini-card">
+            <h4>2. <span class="lang-vi">Driver DMA + UART / IMU tốc độ cao</span><span class="lang-en">DMA + High-Speed UART / IMU Drivers</span></h4>
+            <p><span class="lang-vi">Buffer DMA &amp; Ring Buffer bắt buộc đặt tĩnh ở <code>.bss</code> (đúng vùng RAM mà DMA truy cập được, tuyệt đối không đặt trên Stack hay CCMRAM).</span><span class="lang-en">DMA buffers &amp; Ring Buffers live statically in <code>.bss</code> (in DMA-accessible SRAM, never on the Stack or CCMRAM).</span></p>
           </div>
-          <div class="insp-row"><span class="insp-label" data-i18n="insp_flash">Khi nạp:</span><span id="insp-flash"></span></div>
-          <div class="insp-row"><span class="insp-label" data-i18n="insp_run">Khi chạy:</span><span id="insp-run"></span></div>
-          <div class="insp-row"><span class="insp-label" data-i18n="insp_desc">Bản chất:</span><span id="insp-desc"></span></div>
-          <div class="insp-row"><span class="insp-label" data-i18n="insp_risk">Lưu ý rủi ro:</span><span id="insp-risk"></span></div>
-          <pre class="code-box" id="insp-code"></pre>
+          <div class="mini-card">
+            <h4>3. <span class="lang-vi">Kiến trúc đa nhiệm FreeRTOS</span><span class="lang-en">FreeRTOS Multitasking</span></h4>
+            <p><span class="lang-vi">Mỗi Task có một vùng <code>Stack</code> riêng cố định (vd 2–4 KB). Không biết kích thước biến cục bộ = chắc chắn dính Stack Overflow!</span><span class="lang-en">Each Task has its own fixed <code>Stack</code> (e.g. 2–4 KB). Not tracking local array sizes guarantees Stack Overflow!</span></p>
+          </div>
+          <div class="mini-card">
+            <h4>4. <span class="lang-vi">Thiết bị chạy 24/7 không treo</span><span class="lang-en">24/7 Crash-Free Firmware</span></h4>
+            <p><span class="lang-vi">Biết vì sao <code>malloc</code>/<code>String</code> làm phân mảnh <code>Heap</code> giúp hệ thống IoT và Robot hoạt động nhiều tháng không tự reset.</span><span class="lang-en">Understanding <code>Heap</code> fragmentation keeps IoT nodes and robots running for months without random resets.</span></p>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- MODULE 2: Live C Variable Placement Simulator -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag">MODULE 02</span>
-        <h2 data-i18n="m2_title">Mô phỏng: Khai báo biến C sẽ chui vào phân vùng nào?</h2>
-      </div>
-      <p class="module-lead" data-i18n="m2_lead">Tùy chỉnh phạm vi, từ khóa và giá trị khởi tạo để xem chính xác dung lượng Flash &amp; SRAM tiêu tốn.</p>
+      <!-- SECTION 1: HARDWARE FLASH vs SRAM -->
+      <section class="chapter" id="sec-1">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag">1</span>
+            <h2><span class="lang-vi">Phần lớn 1: Phần cứng bộ nhớ (Flash vs SRAM)</span><span class="lang-en">Part 1: Memory Hardware (Flash vs SRAM)</span></h2>
+          </div>
+        </div>
+        <p class="sec-lead">
+          <span class="lang-vi">Mọi phân vùng C/C++ rốt cuộc đều phải nằm trên một trong hai loại phần cứng vật lý: <strong>Flash</strong> hoặc <strong>SRAM</strong>. Chọn nhầm nơi = chậm, mòn chip, hoặc sập nguồn mất dữ liệu.</span>
+          <span class="lang-en">Every C/C++ segment physically lands in either <strong>Flash</strong> or <strong>SRAM</strong>. Choosing wrong causes slow execution, flash wear-out, or lost data on reset.</span>
+        </p>
 
-      <div class="sim-grid">
-        <div class="controls">
-          <div class="ctrl-group">
-            <label data-i18n="sim_scope">Phạm vi (Scope)</label>
-            <div class="ctrl-row">
-              <button class="pill-btn active" id="sc-global" onclick="setSim('scope','global')" data-i18n="sim_global">Toàn cục (Global)</button>
-              <button class="pill-btn" id="sc-local" onclick="setSim('scope','local')" data-i18n="sim_local">Cục bộ trong hàm (Local)</button>
+        <details class="deep" id="sub-1-1" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">1.1</span> <span class="lang-vi">Flash (Non-volatile — Không bay hơi)</span><span class="lang-en">Flash (Non-volatile Storage)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Bộ nhớ bán dẫn giữ dữ liệu khi mất điện. Ghi/xóa theo <em>trang/sector</em> (chậm, tốn vài ms), có tuổi thọ <strong>~10.000 – 100.000 chu kỳ xóa/ghi</strong>.</span><span class="lang-en">Retains data across power loss. Erased/written by <em>page/sector</em> (slow, ms range), endurance <strong>~10k–100k erase cycles</strong>.</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Lưu chương trình firmware (<code>.text</code>), bảng tra cứu/font/chuỗi cố định (<code>.rodata</code>), giá trị mặc định của <code>.data</code> và cấu hình ít thay đổi (NVS).</span><span class="lang-en">Stores firmware code (<code>.text</code>), LUTs/fonts/strings (<code>.rodata</code>), initial <code>.data</code> values, and rarely-updated config (NVS).</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Làm gì</span><span class="lang-en">What it does</span></strong><span class="lang-vi">Cho phép chip tự khởi động lại đúng chương trình cũ mỗi lần bật nguồn.</span><span class="lang-en">Lets the MCU boot into your firmware automatically every power-on.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào KHÔNG dùng</span><span class="lang-en">Avoid when</span></strong><span class="lang-vi">KHÔNG ghi log cảm biến tốc độ cao trực tiếp vào Flash nội → sẽ làm <strong>chết sector Flash</strong> sau vài giờ/ngày!</span><span class="lang-en">NEVER write high-rate sensor logs directly to internal Flash → causes <strong>Flash wear-out</strong>!</span></div>
             </div>
           </div>
+        </details>
 
-          <div class="ctrl-group">
-            <label data-i18n="sim_qual">Từ khóa (Qualifiers)</label>
-            <div class="ctrl-row">
-              <label class="chk-label"><input type="checkbox" id="sim-static" onchange="updateSim()" /><code>static</code></label>
-              <label class="chk-label"><input type="checkbox" id="sim-const" onchange="updateSim()" /><code>const</code></label>
+        <details class="deep" id="sub-1-2">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">1.2</span> <span class="lang-vi">SRAM (Volatile — Bay hơi)</span><span class="lang-en">SRAM (Volatile Working Memory)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Bộ nhớ tĩnh tốc độ cao (đọc/ghi 1 chu kỳ xung nhịp, không giới hạn số lần ghi), nhưng <strong>mất sạch dữ liệu khi tắt nguồn/reset</strong>.</span><span class="lang-en">High-speed memory (single-cycle access, unlimited writes), but <strong>erased completely on power loss/reset</strong>.</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Chứa toàn bộ biến thay đổi lúc chạy: <code>.data</code> (VMA), <code>.bss</code>, <code>Heap</code> và <code>Stack</code> của từng hàm/Task.</span><span class="lang-en">Holds all runtime mutable state: <code>.data</code> (VMA), <code>.bss</code>, <code>Heap</code>, and function/Task <code>Stack</code>.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Làm gì</span><span class="lang-en">What it does</span></strong><span class="lang-vi">Đóng vai trò "bàn làm việc" cho CPU và DMA trao đổi dữ liệu theo thời gian thực.</span><span class="lang-en">Acts as the high-speed workbench for CPU and DMA real-time transfers.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào cần cảnh giác</span><span class="lang-en">Watch out</span></strong><span class="lang-vi">SRAM thường ít hơn Flash từ 4–16 lần (128 KB vs 512 KB trên F411). Mọi mảng hằng phải đẩy về Flash bằng <code>const</code>.</span><span class="lang-en">SRAM is 4–16× smaller than Flash (128 KB vs 512 KB on F411). Keep read-only data in Flash with <code>const</code>.</span></div>
             </div>
           </div>
+        </details>
 
-          <div class="ctrl-group">
-            <label data-i18n="sim_init">Khởi tạo (Initialization)</label>
-            <div class="ctrl-row">
-              <button class="pill-btn active" id="in-nz" onclick="setSim('init','nonzero')" data-i18n="sim_nz">Khác 0 (vd = 42 / LUT)</button>
-              <button class="pill-btn" id="in-zero" onclick="setSim('init','zero')" data-i18n="sim_zero">Chưa khởi tạo hoặc = 0</button>
+        <details class="deep" id="sub-1-3">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--purple-soft);color:var(--purple);">1.3</span> <span class="lang-vi">Khác biệt kiến trúc: STM32F411 vs ESP32-S3</span><span class="lang-en">Architecture Difference: STM32F411 vs ESP32-S3</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="compare-grid">
+              <div class="cmp-box">
+                <div class="cmp-label" style="color:var(--accent);">STM32F411 (Cortex-M4F)</div>
+                <ul>
+                  <li><span class="lang-vi"><strong>XIP (Execute In Place)</strong>: CPU đọc lệnh <code>.text</code> chạy thẳng từ Flash nội (<code>0x08000000</code>).</span><span class="lang-en"><strong>XIP</strong>: CPU fetches <code>.text</code> instructions straight from internal Flash (<code>0x08000000</code>).</span></li>
+                  <li><span class="lang-vi">SRAM nội (<code>0x20000000</code>) liền mạch — dễ cấu hình DMA.</span><span class="lang-en">Contiguous internal SRAM (<code>0x20000000</code>) — straightforward for DMA.</span></li>
+                  <li><span class="lang-vi"><em>Lưu ý các dòng F407/G4/H7</em>: có thêm <strong>CCMRAM / DTCM</strong> chạy rất nhanh nhưng <strong>một số DMA không truy cập được</strong> → đặt nhầm buffer DMA vào đó sẽ im lặng không chạy!</span><span class="lang-en"><em>Note on F407/G4/H7</em>: extra <strong>CCMRAM / DTCM</strong> is super fast but <strong>inaccessible to some DMA controllers</strong>!</span></li>
+                </ul>
+              </div>
+              <div class="cmp-box">
+                <div class="cmp-label" style="color:var(--amber);">ESP32-S3 (ESP-IDF / Xtensa)</div>
+                <ul>
+                  <li><span class="lang-vi">Flash nằm <strong>ngoài chip</strong> (SPI Flash), truy cập qua bộ nhớ đệm <strong>Cache</strong> nên chậm hơn nếu cache miss.</span><span class="lang-en">Flash is <strong>external</strong> (SPI Flash), accessed through an instruction/data <strong>Cache</strong>.</span></li>
+                  <li><span class="lang-vi">SRAM chia rõ <strong>IRAM</strong> (lệnh tốc độ cao) và <strong>DRAM</strong> (dữ liệu <code>.data</code>, <code>.bss</code>, Heap, Stack).</span><span class="lang-en">Internal SRAM splits into <strong>IRAM</strong> (fast code) and <strong>DRAM</strong> (<code>.data</code>, <code>.bss</code>, Heap, Stack).</span></li>
+                  <li><span class="lang-vi"><strong>Xài ở đâu?</strong> Trong ESP-IDF, ISR nhạy thời gian hoặc chạy lúc ghi Flash bắt buộc gắn macro <code>IRAM_ATTR</code> để tránh Panic Reset.</span><span class="lang-en"><strong>Where is it used?</strong> In ESP-IDF, critical ISRs must use <code>IRAM_ATTR</code> or Flash writes trigger a Panic Reset.</span></li>
+                </ul>
+              </div>
             </div>
           </div>
+        </details>
 
-          <div class="ctrl-group">
-            <label data-i18n="sim_size">Kích thước dữ liệu (Size)</label>
-            <div class="ctrl-row">
-              <button class="pill-btn" id="sz-4" onclick="setSim('size',4)">4 B</button>
-              <button class="pill-btn" id="sz-64" onclick="setSim('size',64)">64 B</button>
-              <button class="pill-btn active" id="sz-1024" onclick="setSim('size',1024)">1 KB</button>
-              <button class="pill-btn" id="sz-8192" onclick="setSim('size',8192)">8 KB</button>
+        <h3 class="sub-h" id="sub-1-map"><span class="lang-vi">Bản đồ Flash vs SRAM tương tác (Click vào từng phân vùng)</span><span class="lang-en">Interactive Flash vs SRAM Map (Click any segment)</span></h3>
+        <div class="mem-grid">
+          <div class="mem-bank">
+            <div class="bank-title"><span>FLASH (Non-volatile)</span><span style="color:var(--muted);">0x08000000 · 512 KB</span></div>
+            <button class="seg-btn s-text active" data-seg="text" onclick="selectSeg('text')"><div><div class="seg-name">.text</div><div class="seg-sub"><span class="lang-vi">Vector Table + Mã máy</span><span class="lang-en">Vector Table + Code</span></div></div><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">T / t</span></button>
+            <button class="seg-btn s-rodata" data-seg="rodata" onclick="selectSeg('rodata')"><div><div class="seg-name">.rodata (.rdata)</div><div class="seg-sub"><span class="lang-vi">Hằng số const, chuỗi</span><span class="lang-en">const &amp; string literals</span></div></div><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">R / r</span></button>
+            <button class="seg-btn s-data" data-seg="data_lma" onclick="selectSeg('data_lma')"><div><div class="seg-name">.data (LMA)</div><div class="seg-sub"><span class="lang-vi">Bản sao khởi tạo != 0</span><span class="lang-en">Non-zero init image</span></div></div><span class="seg-tag" style="background:var(--amber-soft);color:var(--amber);">LMA</span></button>
+          </div>
+          <div class="mem-bank">
+            <div class="bank-title"><span>SRAM (Volatile)</span><span style="color:var(--muted);">0x20000000 · 128 KB</span></div>
+            <button class="seg-btn s-data" data-seg="data_vma" onclick="selectSeg('data_vma')"><div><div class="seg-name">.data (VMA)</div><div class="seg-sub"><span class="lang-vi">Biến global/static != 0</span><span class="lang-en">Global/static != 0</span></div></div><span class="seg-tag" style="background:var(--amber-soft);color:var(--amber);">D / d</span></button>
+            <button class="seg-btn s-bss" data-seg="bss" onclick="selectSeg('bss')"><div><div class="seg-name">.bss</div><div class="seg-sub"><span class="lang-vi">Chưa khởi tạo hoặc = 0</span><span class="lang-en">Uninit or = 0</span></div></div><span class="seg-tag" style="background:var(--purple-soft);color:var(--purple);">B / b</span></button>
+            <button class="seg-btn s-heap" data-seg="heap" onclick="selectSeg('heap')"><div><div class="seg-name">Heap ↑</div><div class="seg-sub"><span class="lang-vi">malloc / new (tăng lên)</span><span class="lang-en">malloc / new (grows up)</span></div></div><span class="seg-tag" style="background:var(--orange-soft);color:var(--orange);">DYN</span></button>
+            <button class="seg-btn s-free" data-seg="free" onclick="selectSeg('free')"><div><div class="seg-name"><span class="lang-vi">Vùng trống</span><span class="lang-en">Free Space</span></div><div class="seg-sub"><span class="lang-vi">Đệm an toàn Heap ↔ Stack</span><span class="lang-en">Heap ↔ Stack margin</span></div></div><span class="seg-tag" style="color:var(--muted);">FREE</span></button>
+            <button class="seg-btn s-stack" data-seg="stack" onclick="selectSeg('stack')"><div><div class="seg-name">Stack ↓</div><div class="seg-sub"><span class="lang-vi">Biến cục bộ (giảm xuống)</span><span class="lang-en">Locals (grows down)</span></div></div><span class="seg-tag" style="background:var(--red-soft);color:var(--red);">SP</span></button>
+          </div>
+        </div>
+        <div class="inspector" id="seg-inspector"></div>
+      </section>
+
+      <!-- SECTION 2: DEEP DIVE 6 SEGMENTS -->
+      <section class="chapter" id="sec-2">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag">2</span>
+            <h2><span class="lang-vi">Phần lớn 2: Đi sâu vào từng phân vùng (Bản chất → Ứng dụng)</span><span class="lang-en">Part 2: Deep Dive into Each Segment (What → Where → When)</span></h2>
+          </div>
+          <div class="ctrl-row">
+            <button class="btn" onclick="toggleAllSegs(true)"><span class="lang-vi">Mở tất cả</span><span class="lang-en">Expand all</span></button>
+            <button class="btn" onclick="toggleAllSegs(false)"><span class="lang-vi">Thu gọn</span><span class="lang-en">Collapse all</span></button>
+          </div>
+        </div>
+        <p class="sec-lead">
+          <span class="lang-vi">Nhấn từng mục con bên dưới để mở phần phân tích chi tiết. Mục <strong>2.7</strong> là bảng quyết định nhanh giúp bạn biết ngay dữ liệu thực tế nên bỏ vào đâu.</span>
+          <span class="lang-en">Click each subsection below to expand full details. Section <strong>2.7</strong> gives you a practical Decision Matrix for real firmware data.</span>
+        </p>
+
+        <!-- 2.1 .text -->
+        <details class="deep seg-detail" id="sub-2-1" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">2.1</span> <code>.text</code> — <span class="lang-vi">Mã máy &amp; Vector Table</span><span class="lang-en">Machine Code &amp; Vector Table</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Chứa chỉ lệnh nhị phân CPU thực thi (<code>.text</code>) và bảng địa chỉ ngắt <strong>Vector Table</strong> (<code>.isr_vector</code>) đặt ngay đầu Flash.</span><span class="lang-en">Executable CPU instructions (<code>.text</code>) plus the interrupt <strong>Vector Table</strong> (<code>.isr_vector</code>) placed right at the start of Flash.</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Mọi hàm <code>main()</code>, driver SPI/UART, hàm ngắt <code>TIM2_IRQHandler()</code>, thư viện toán học.</span><span class="lang-en">Every function: <code>main()</code>, SPI/UART drivers, ISRs like <code>TIM2_IRQHandler()</code>, math libraries.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Làm gì</span><span class="lang-en">Role</span></strong><span class="lang-vi">Cung cấp luồng lệnh cho CPU và chỉ đường cho CPU nhảy đúng ISR khi có ngắt.</span><span class="lang-en">Feeds instructions to the CPU and routes hardware interrupts to their handlers.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào cần tối ưu</span><span class="lang-en">Optimize when</span></strong><span class="lang-vi">Khi Linker báo <code>FLASH overflowed</code>! Bật cờ <code>-Os</code>, <code>-ffunction-sections -Wl,--gc-sections</code> để loại hàm không gọi, và tránh <code>printf</code> float đầy đủ (~20 KB+).</span><span class="lang-en">When Linker says <code>FLASH overflowed</code>! Use <code>-Os</code>, <code>-ffunction-sections -Wl,--gc-sections</code>, and avoid full float <code>printf</code> (~20 KB+).</span></div>
             </div>
+            <pre class="code-box"><code>/* Đầu Flash STM32F411 (0x08000000) — Vector Table */
+0x08000000: _estack            /* Word 0: Initial Stack Pointer (top of SRAM) */
+0x08000004: Reset_Handler      /* Word 1: First function run after Reset */
+0x08000008: NMI_Handler
+0x0800000C: HardFault_Handler  /* Jump here on illegal memory access / Stack fault */</code></pre>
+          </div>
+        </details>
+
+        <!-- 2.2 .rodata -->
+        <details class="deep seg-detail" id="sub-2-2">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">2.2</span> <code>.rodata</code> — <span class="lang-vi">Hằng số chỉ đọc (Read-Only Data)</span><span class="lang-en">Read-Only Data</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Vùng nhớ <strong>chỉ đọc nằm trên Flash</strong> (MinGW hiển thị là <code>.rdata</code>). Tốn Flash nhưng tốn <strong>0 byte SRAM</strong>!</span><span class="lang-en"><strong>Read-only region in Flash</strong> (called <code>.rdata</code> on MinGW). Costs Flash but <strong>0 bytes of SRAM</strong>!</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Bảng tra cứu <code>sin/cos/CRC</code>, hệ số lọc FIR/IIR, font chữ OLED, ảnh bitmap logo, chuỗi log/CLI menu.</span><span class="lang-en"><code>sin/cos/CRC</code> LUTs, FIR/IIR coefficients, OLED fonts, bitmap logos, log/CLI strings.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Làm gì</span><span class="lang-en">Role</span></strong><span class="lang-vi">Cất giữ dữ liệu cố định và chặn code lỡ tay ghi đè (nếu ép con trỏ ghi vào Flash sẽ gây HardFault/BusFault).</span><span class="lang-en">Keeps constant tables out of SRAM and prevents accidental modification.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào BẮT BUỘC dùng</span><span class="lang-en">Always use when</span></strong><span class="lang-vi">Bất cứ bảng/mảng/chuỗi nào <strong>không bao giờ thay đổi lúc chạy</strong> → gắn <code>static const</code> hoặc <code>const</code> toàn cục!</span><span class="lang-en">Any table, array, or string that <strong>never changes at runtime</strong> → mark it <code>const</code> (or <code>static const</code>)!</span></div>
+            </div>
+            <div class="callout c-info">
+              <span class="lang-vi"><strong>Phân biệt tinh tế:</strong> Nếu viết <code>const uint32_t x = 5;</code> cục bộ trong hàm, compiler thường tối ưu thẳng vào lệnh máy (immediate). Còn với mảng lớn trong hàm, luôn viết <code>static const uint8_t lut[256] = {...};</code> để chắc chắn nó nằm ở <code>.rodata</code> thay vì bị copy ra Stack mỗi lần gọi hàm!</span>
+              <span class="lang-en"><strong>Subtle point:</strong> A local scalar <code>const uint32_t x = 5;</code> is often folded into CPU instructions. For local arrays, always write <code>static const uint8_t lut[256] = {...};</code> so it stays in <code>.rodata</code> instead of being copied onto the Stack on every call!</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2.3 .data -->
+        <details class="deep seg-detail" id="sub-2-3">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--amber-soft);color:var(--amber);">2.3</span> <code>.data</code> — <span class="lang-vi">Biến khởi tạo khác 0 (Hiểu rõ LMA vs VMA)</span><span class="lang-en">Non-Zero Initialized Data (LMA vs VMA)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Biến toàn cục hoặc <code>static</code> vừa <strong>phải sửa được lúc chạy</strong> (cần SRAM), vừa <strong>phải nhớ giá trị ban đầu ≠ 0 khi mất điện</strong> (cần Flash).</span><span class="lang-en">Global or <code>static</code> vars that must be <strong>mutable at runtime</strong> (SRAM) AND <strong>remember a non-zero initial value</strong> (Flash).</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Giá trị cấu hình mặc định có thể chỉnh lúc chạy qua UART: <code>float g_kp = 1.5f;</code>, <code>uint32_t g_baud = 115200;</code>.</span><span class="lang-en">Tunable runtime defaults such as PID gains <code>float g_kp = 1.5f;</code> or <code>uint32_t g_timeout_ms = 500;</code>.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Cơ chế LMA → VMA</span><span class="lang-en">LMA → VMA Mechanism</span></strong><span class="lang-vi"><strong>LMA</strong> = địa chỉ nạp trên Flash (giá trị gốc). <strong>VMA</strong> = địa chỉ chạy trên SRAM. Lúc boot, Startup code copy từ LMA sang VMA.</span><span class="lang-en"><strong>LMA</strong> = Flash load address (initial image). <strong>VMA</strong> = SRAM runtime address. Startup copies LMA → VMA.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào tránh</span><span class="lang-en">Avoid when</span></strong><span class="lang-vi">Đừng khởi tạo <code>uint8_t buf[1024] = {1};</code> nếu không thật sự cần — nó tốn <strong>2048 B</strong> (1 KB Flash + 1 KB SRAM) và làm chậm boot!</span><span class="lang-en">Never write <code>uint8_t buf[1024] = {1};</code> unless required — it costs <strong>2048 B</strong> (Flash + SRAM) and slows boot!</span></div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2.4 .bss -->
+        <details class="deep seg-detail" id="sub-2-4">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--purple-soft);color:var(--purple);">2.4</span> <code>.bss</code> — <span class="lang-vi">Biến chưa khởi tạo hoặc khởi tạo = 0</span><span class="lang-en">Uninitialized or Zero-Initialized Data</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Tên lịch sử: <em>Block Started by Symbol</em>. Chỉ lưu 2 con trỏ <code>_sbss</code> và <code>_ebss</code> nên tốn <strong>0 byte Flash</strong> — chỉ tốn SRAM!</span><span class="lang-en"><em>Block Started by Symbol</em>. Only stores start/end addresses (<code>_sbss</code>, <code>_ebss</code>), so it costs <strong>0 bytes of Flash</strong>!</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Buffer DMA ADC/UART/SPI, <strong>Static Ring Buffer</strong>, mảng lịch sử mẫu cảm biến, struct trạng thái toàn hệ thống, stack tĩnh của FreeRTOS Task.</span><span class="lang-en">DMA ADC/UART/SPI buffers, <strong>Static Ring Buffers</strong>, sensor histories, global state structs, FreeRTOS static task stacks.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Làm gì</span><span class="lang-en">Role</span></strong><span class="lang-vi">Chứa các vùng RAM cố định, xác định trước từ lúc biên dịch (deterministic) và tự sạch về <code>0x00</code> trước khi vào <code>main()</code>.</span><span class="lang-en">Provides deterministic, statically sized RAM regions guaranteed to be zeroed before <code>main()</code>.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào chọn .bss</span><span class="lang-en">Choose .bss when</span></strong><span class="lang-vi">Mọi bộ đệm <strong>≥ 128 byte</strong> sống suốt chương trình hoặc dùng chung giữa ISR/DMA và Task.</span><span class="lang-en">Any buffer <strong>≥ 128 bytes</strong> living for the whole program or shared between ISR/DMA and Tasks.</span></div>
+            </div>
+            <pre class="code-box"><code>/* Cả 3 khai báo dưới đây đều nằm ở .bss (0 B Flash!) */
+static uint8_t  s_dma_rx_buf[1024];    /* Không khởi tạo -> .bss (symbol 'b') */
+uint32_t        g_packet_errors = 0;   /* Khởi tạo = 0   -> .bss (symbol 'B') */
+static uint8_t  s_ring_storage[2048];  /* Buffer tĩnh cho Ring Buffer */</code></pre>
+          </div>
+        </details>
+
+        <!-- 2.5 Stack -->
+        <details class="deep seg-detail" id="sub-2-5">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--red-soft);color:var(--red);">2.5</span> <code>Stack</code> — <span class="lang-vi">Ngăn xếp lời gọi hàm &amp; biến cục bộ</span><span class="lang-en">Call Stack &amp; Local Variables</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Vùng LIFO (vào sau ra trước), thanh ghi <code>SP</code> <strong>giảm dần từ địa chỉ CAO → THẤP</strong> mỗi lần gọi hàm (ARM Cortex-M).</span><span class="lang-en">LIFO region where <code>SP</code> <strong>grows downward from HIGH → LOW</strong> on every function call (ARM Cortex-M).</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Biến cục bộ nhỏ (<code>int i</code>, <code>float err</code>), tham số hàm, địa chỉ trả về (<code>LR</code>), và tự động lưu ngữ cảnh CPU khi có ngắt/chuyển Task RTOS.</span><span class="lang-en">Small locals (<code>int i</code>, <code>float err</code>), arguments, return address (<code>LR</code>), and CPU context during ISRs/RTOS switches.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Stack Frame gồm gì?</span><span class="lang-en">Inside a Stack Frame</span></strong><span class="lang-vi">Mỗi lời gọi hàm đẩy: (1) thanh ghi cần bảo toàn, (2) địa chỉ quay về <code>LR</code>, (3) tham số dư, (4) biến cục bộ của hàm đó.</span><span class="lang-en">Each call pushes: (1) callee-saved regs, (2) return addr <code>LR</code>, (3) extra args, (4) local variables.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào gây thảm họa</span><span class="lang-en">Danger zone</span></strong><span class="lang-vi">Khai báo mảng lớn cục bộ (<code>uint8_t buf[4096];</code>), gọi đệ quy không chặn sâu, hoặc gọi <code>printf</code> trên Task RTOS có Stack quá nhỏ.</span><span class="lang-en">Large local arrays (<code>uint8_t buf[4096];</code>), unbounded recursion, or heavy <code>printf</code> inside a tiny RTOS task stack.</span></div>
+            </div>
+            <div class="callout c-warn">
+              <span class="lang-vi"><strong>Mẹo ước lượng Stack chuẩn kỹ sư:</strong> Ở Bare-metal, thường dành 2–8 KB cho Main Stack; ở FreeRTOS, mỗi Task thường bắt đầu từ 1–4 KB rồi đo bằng <code>uxTaskGetStackHighWaterMark()</code> để chừa lại tối thiểu 20–30% biên an toàn.</span>
+              <span class="lang-en"><strong>Practical rule of thumb:</strong> Allocate 2–8 KB for bare-metal MSP; in FreeRTOS start with 1–4 KB per Task and verify via <code>uxTaskGetStackHighWaterMark()</code>, keeping 20–30% headroom.</span>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2.6 Heap -->
+        <details class="deep seg-detail" id="sub-2-6">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--orange-soft);color:var(--orange);">2.6</span> <code>Heap</code> — <span class="lang-vi">Cấp phát động &amp; hiểm họa phân mảnh</span><span class="lang-en">Dynamic Heap &amp; Fragmentation Hazard</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Vùng nhớ cấp phát lúc chạy qua <code>malloc()</code>, <code>calloc()</code>, <code>new</code>, tăng từ địa chỉ <strong>THẤP → CAO</strong>.</span><span class="lang-en">Runtime-allocated memory via <code>malloc()</code>, <code>calloc()</code>, <code>new</code>, growing <strong>LOW → HIGH</strong>.</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Thường gặp trong thư viện JSON/HTTP/TLS hoặc C++ <code>std::string</code>/<code>Arduino String</code>.</span><span class="lang-en">Common in JSON/HTTP/TLS stacks or C++ <code>std::string</code> / <code>Arduino String</code>.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Nhược điểm chí mạng</span><span class="lang-en">Fatal Flaws</span></strong><span class="lang-vi"><strong>Phân mảnh bộ nhớ</strong> (Fragmentation), rò rỉ (Leak) và thời gian cấp phát <strong>không xác định (non-deterministic)</strong>.</span><span class="lang-en"><strong>External fragmentation</strong>, memory leaks, and <strong>non-deterministic</strong> allocation timing.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào tạm chấp nhận / CẤM</span><span class="lang-en">When OK / FORBIDDEN</span></strong><span class="lang-vi">Tạm chấp nhận nếu chỉ gọi <strong>1 lần duy nhất lúc init</strong> và không bao giờ <code>free</code>. <strong>TUYỆT ĐỐI CẤM</strong> trong ISR, vòng điều khiển và vòng lặp định kỳ!</span><span class="lang-en">Tolerable only if allocated <strong>once at boot</strong> and never freed. <strong>STRICTLY FORBIDDEN</strong> in ISRs, control loops, and periodic tasks!</span></div>
+            </div>
+            <p style="margin-top:8px;font-size:0.84rem;color:var(--muted);">
+              <span class="lang-vi"><strong>Minh họa Phân mảnh ngoài (External Fragmentation):</strong> Tổng RAM trống còn <code>40 KB</code> (4 mảnh × 10 KB), nhưng gọi <code>malloc(16 KB)</code> vẫn trả về <code>NULL</code> vì không có mảnh <em>liền kề</em> nào đủ 16 KB!</span>
+              <span class="lang-en"><strong>External Fragmentation Visual:</strong> <code>40 KB</code> total is free (four 10 KB holes), yet <code>malloc(16 KB)</code> returns <code>NULL</code> because no single <em>contiguous</em> block fits 16 KB!</span>
+            </p>
+            <div class="frag-bar">
+              <div class="frag-free" style="width:16%;">10K Free</div>
+              <div class="frag-used" style="width:10%;">4K</div>
+              <div class="frag-free" style="width:16%;">10K Free</div>
+              <div class="frag-used" style="width:8%;">2K</div>
+              <div class="frag-free" style="width:16%;">10K Free</div>
+              <div class="frag-used" style="width:18%;">8K</div>
+              <div class="frag-free" style="width:16%;">10K Free</div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2.7 Decision Matrix -->
+        <h3 class="sub-h" id="sub-2-7"><span class="lang-vi">2.7 Bảng quyết định thực chiến: Dữ liệu này nên đặt ở đâu?</span><span class="lang-en">2.7 Decision Matrix: Where Should This Data Live?</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="lang-vi">Tình huống thực tế</span><span class="lang-en">Real Scenario</span></th>
+                <th><span class="lang-vi">Phân vùng nên chọn</span><span class="lang-en">Target Segment</span></th>
+                <th><span class="lang-vi">Cú pháp C chuẩn</span><span class="lang-en">Recommended C</span></th>
+                <th><span class="lang-vi">Lý do</span><span class="lang-en">Why</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="lang-vi">Bảng sin 1024 điểm / font OLED</span><span class="lang-en">1024-pt sine LUT / OLED font</span></td>
+                <td><code>.rodata</code> (Flash)</td>
+                <td><code>static const uint16_t lut[1024] = {...};</code></td>
+                <td><span class="lang-vi">0 B SRAM, không đổi lúc chạy</span><span class="lang-en">0 B SRAM, immutable</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-vi">Buffer DMA UART RX 1024 byte</span><span class="lang-en">UART RX DMA buffer (1024 B)</span></td>
+                <td><code>.bss</code> (SRAM)</td>
+                <td><code>static uint8_t dma_rx[1024];</code></td>
+                <td><span class="lang-vi">0 B Flash, địa chỉ cố định cho DMA</span><span class="lang-en">0 B Flash, fixed address for DMA</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-vi">Biến chạy vòng lặp <code>i</code>, tổng tạm</span><span class="lang-en">Loop counter <code>i</code>, temp sum</span></td>
+                <td><code>Stack</code> (hoặc Register)</td>
+                <td><code>uint32_t i = 0;</code></td>
+                <td><span class="lang-vi">Nhỏ, tự hủy khi thoát hàm</span><span class="lang-en">Tiny, auto-reclaimed on return</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-vi">Tham số PID mặc định chỉnh qua UART</span><span class="lang-en">Default PID gain tunable via UART</span></td>
+                <td><code>.data</code> (Flash+SRAM)</td>
+                <td><code>float g_kp = 1.2f;</code></td>
+                <td><span class="lang-vi">Cần giá trị ≠ 0 lúc boot và sửa được</span><span class="lang-en">Needs non-zero boot default &amp; writable</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-vi">Biến đếm số lần gọi cục bộ trong 1 hàm</span><span class="lang-en">Call counter private to one function</span></td>
+                <td><code>.bss</code> (SRAM)</td>
+                <td><code>static uint32_t s_cnt = 0;</code></td>
+                <td><span class="lang-vi">Giữ giá trị giữa các lần gọi, giấu scope</span><span class="lang-en">Persists across calls, private scope</span></td>
+              </tr>
+              <tr>
+                <td><span class="lang-vi">Gói frame nhị phân xử lý mỗi 1 ms</span><span class="lang-en">Binary packet processed every 1 ms</span></td>
+                <td><code>.bss</code> (Static Pool)</td>
+                <td><code>static uint8_t s_pkt[256];</code></td>
+                <td><span class="lang-vi">Tránh <code>malloc</code> phân mảnh &amp; tránh Stack to</span><span class="lang-en">Zero fragmentation &amp; keeps Stack tiny</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub-h"><span class="lang-vi">Mô phỏng: Khai báo biến C sẽ chui vào đâu?</span><span class="lang-en">Simulator: Where Does Your C Declaration Go?</span></h3>
+        <div class="sim-grid">
+          <div class="controls">
+            <div class="ctrl-group">
+              <label><span class="lang-vi">Phạm vi (Scope)</span><span class="lang-en">Scope</span></label>
+              <div class="ctrl-row">
+                <button class="pill-btn active" id="sc-global" onclick="setSim('scope','global')"><span class="lang-vi">Toàn cục</span><span class="lang-en">Global</span></button>
+                <button class="pill-btn" id="sc-local" onclick="setSim('scope','local')"><span class="lang-vi">Trong hàm (Local)</span><span class="lang-en">Local</span></button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <label><span class="lang-vi">Từ khóa</span><span class="lang-en">Qualifiers</span></label>
+              <div class="ctrl-row">
+                <label class="chk-label"><input type="checkbox" id="sim-static" onchange="updateSim()" /><code>static</code></label>
+                <label class="chk-label"><input type="checkbox" id="sim-const" onchange="updateSim()" /><code>const</code></label>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <label><span class="lang-vi">Khởi tạo</span><span class="lang-en">Initialization</span></label>
+              <div class="ctrl-row">
+                <button class="pill-btn active" id="in-nz" onclick="setSim('init','nonzero')"><span class="lang-vi">Khác 0 (= 42 / LUT)</span><span class="lang-en">Non-zero</span></button>
+                <button class="pill-btn" id="in-zero" onclick="setSim('init','zero')"><span class="lang-vi">Chưa khởi tạo / = 0</span><span class="lang-en">Uninit / = 0</span></button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <label><span class="lang-vi">Kích thước</span><span class="lang-en">Size</span></label>
+              <div class="ctrl-row">
+                <button class="pill-btn" id="sz-4" onclick="setSim('size',4)">4 B</button>
+                <button class="pill-btn" id="sz-64" onclick="setSim('size',64)">64 B</button>
+                <button class="pill-btn active" id="sz-1024" onclick="setSim('size',1024)">1 KB</button>
+                <button class="pill-btn" id="sz-8192" onclick="setSim('size',8192)">8 KB</button>
+              </div>
+            </div>
+          </div>
+          <div class="sim-out">
+            <pre class="code-box" id="sim-code"></pre>
+            <div class="metric-row">
+              <div class="metric"><div class="metric-k"><span class="lang-vi">Phân vùng</span><span class="lang-en">Segment</span></div><div class="metric-v" id="sim-sec">.data</div></div>
+              <div class="metric"><div class="metric-k">FLASH</div><div class="metric-v" id="sim-flash">1024 B</div></div>
+              <div class="metric"><div class="metric-k">SRAM</div><div class="metric-v" id="sim-sram">1024 B</div></div>
+            </div>
+            <div style="font-size:0.84rem;"><span style="color:var(--muted);">nm:</span> <code id="sim-nm">D</code></div>
+            <div class="callout c-warn" id="sim-alert" style="margin:0;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: LINKER, STARTUP & .MAP -->
+      <section class="chapter" id="sec-3">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag">3</span>
+            <h2><span class="lang-vi">Phần lớn 3: Linker Script (.ld), Startup Code &amp; File .map</span><span class="lang-en">Part 3: Linker Script (.ld), Startup Code &amp; .map File</span></h2>
+          </div>
+        </div>
+        <p class="sec-lead">
+          <span class="lang-vi">Đây là thứ biến bạn từ "người bấm nút Build" thành kỹ sư nhúng thực thụ: biết chính xác <strong>ai quyết định địa chỉ Flash/SRAM</strong> và <strong>chuyện gì xảy ra trước hàm <code>main()</code></strong>.</span>
+          <span class="lang-en">This turns you from someone who clicks Build into a real embedded engineer: knowing <strong>who assigns Flash/SRAM addresses</strong> and <strong>what runs before <code>main()</code></strong>.</span>
+        </p>
+
+        <details class="deep" id="sub-3-1" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">3.1</span> <span class="lang-vi">Linker Script (.ld) — Đọc hiểu bản đồ thiết kế</span><span class="lang-en">Linker Script (.ld) — Reading the Blueprint</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi"><strong>Khi nào kỹ sư phải đụng vào file <code>.ld</code>?</strong> Khi viết <em>Bootloader</em> (dời Flash origin sang <code>0x08008000</code>), khi tách riêng vùng RAM cho <em>DMA</em> (tránh Cache/CCMRAM), hoặc khi gặp lỗi <code>region RAM overflowed</code>.</span><span class="lang-en"><strong>When do engineers edit <code>.ld</code>?</strong> Writing a <em>Bootloader</em> (shifting Flash origin to <code>0x08008000</code>), carving dedicated <em>DMA</em> RAM, or resolving <code>region RAM overflowed</code>.</span></p>
+            <pre class="code-box"><code>/* Trích đoạn Linker Script điển hình cho STM32F411 */
+MEMORY {
+  FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 512K
+  RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 128K
+}
+
+_estack = ORIGIN(RAM) + LENGTH(RAM);  /* Đỉnh SRAM = 0x20020000 */
+
+SECTIONS {
+  .isr_vector : { KEEP(*(.isr_vector)) } > FLASH
+  .text       : { *(.text*) *(.rodata*) } > FLASH
+
+  _sidata = LOADADDR(.data);          /* LMA nằm trên Flash */
+  .data : {
+    _sdata = .;                       /* VMA bắt đầu trên SRAM */
+    *(.data*)
+    _edata = .;
+  } > RAM AT > FLASH                  /* Chạy ở RAM, NẠP ở FLASH! */
+
+  .bss : {
+    _sbss = .;
+    *(.bss*) *(COMMON)
+    _ebss = .;
+  } > RAM
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-3-2" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">3.2</span> <span class="lang-vi">Bên trong Reset_Handler trước khi vào main()</span><span class="lang-en">Inside Reset_Handler Before main()</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <pre class="code-box"><code>/* Phiên bản C tương đương của Startup Code chạy trước main() */
+void Reset_Handler(void) {
+    /* 1. Copy .data từ Flash (LMA: _sidata) sang SRAM (VMA: _sdata -> _edata) */
+    uint32_t *src = &amp;_sidata;
+    uint32_t *dst = &amp;_sdata;
+    while (dst &lt; &amp;_edata) { *dst++ = *src++; }
+
+    /* 2. Xóa trắng toàn bộ .bss (_sbss -> _ebss) về 0 */
+    dst = &amp;_sbss;
+    while (dst &lt; &amp;_ebss)  { *dst++ = 0U; }
+
+    /* 3. Khởi tạo clock / FPU rồi mới nhảy vào hàm main() của bạn */
+    SystemInit();
+    main();
+}</code></pre>
+            <div style="margin-top:14px;">
+              <div class="step-track" id="step-track"></div>
+              <div class="hw-state">
+                <div class="hw-box" id="hw-sp"><div class="hw-box-k">Register SP</div><div class="hw-box-v" id="val-sp">???</div></div>
+                <div class="hw-box" id="hw-pc"><div class="hw-box-k">Register PC</div><div class="hw-box-v" id="val-pc">0x00000000</div></div>
+                <div class="hw-box" id="hw-data"><div class="hw-box-k">SRAM .data</div><div class="hw-box-v" id="val-data">Garbage</div></div>
+                <div class="hw-box" id="hw-bss"><div class="hw-box-k">SRAM .bss</div><div class="hw-box-v" id="val-bss">Garbage</div></div>
+              </div>
+              <div class="inspector" style="margin-bottom:10px;">
+                <strong id="step-title"></strong>
+                <span id="step-desc" style="font-size:0.87rem;color:var(--muted);"></span>
+              </div>
+              <div class="ctrl-row">
+                <button class="btn" onclick="moveStep(-1)"><span class="lang-vi">← Bước trước</span><span class="lang-en">← Prev</span></button>
+                <button class="btn btn-primary" onclick="moveStep(1)"><span class="lang-vi">Bước tiếp →</span><span class="lang-en">Next →</span></button>
+                <button class="btn" onclick="setStep(0)"><span class="lang-vi">Đặt lại</span><span class="lang-en">Reset</span></button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-3-3">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--amber-soft);color:var(--amber);">3.3</span> <span class="lang-vi">Khi nào kỹ sư mở file .map, size và nm?</span><span class="lang-en">When Engineers Open .map, size, and nm</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <ul>
+              <li><span class="lang-vi"><strong>Bỗng nhiên RAM tăng vọt sau khi thêm 1 file?</strong> Chạy <code>nm -S --size-sort</code> để lôi ngay "thủ phạm" biến nặng nhất ra ánh sáng.</span><span class="lang-en"><strong>RAM suddenly jumped after adding a file?</strong> Run <code>nm -S --size-sort</code> to expose the biggest variables immediately.</span></li>
+              <li><span class="lang-vi"><strong>Flash sắp đầy (98%)?</strong> Mở file <code>.map</code> xem thư viện nào (thường là <code>libc</code>/<code>printf</code>/<code>float</code>) đang ngốn hàng chục KB trong <code>.text</code>.</span><span class="lang-en"><strong>Flash nearly full (98%)?</strong> Open <code>.map</code> to spot which library (often <code>libc</code>/<code>printf</code>) consumes tens of KB in <code>.text</code>.</span></li>
+              <li><span class="lang-vi"><strong>DMA không chạy trên MCU có CCMRAM/DTCM?</strong> Tra địa chỉ buffer DMA trong <code>.map</code> để chắc chắn nó nằm đúng bank SRAM mà DMA kết nối tới.</span><span class="lang-en"><strong>DMA silently fails on CCMRAM/DTCM parts?</strong> Check the buffer's address in <code>.map</code> to confirm it sits in DMA-accessible SRAM.</span></li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <!-- SECTION 4: 4 TRAPS BAD VS GOOD -->
+      <section class="chapter" id="sec-4">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag">4</span>
+            <h2><span class="lang-vi">Phần lớn 4: 4 Bẫy bộ nhớ thực tế (Bad Code vs Good Code)</span><span class="lang-en">Part 4: 4 Real-World Memory Traps (Bad vs Good)</span></h2>
           </div>
         </div>
 
-        <div class="sim-out">
-          <pre class="code-box" id="sim-code"></pre>
-          <div class="metric-row">
-            <div class="metric">
-              <div class="metric-k" data-i18n="sim_sec">Phân vùng</div>
-              <div class="metric-v" id="sim-sec">.data</div>
-            </div>
-            <div class="metric">
-              <div class="metric-k">FLASH (ROM)</div>
-              <div class="metric-v" id="sim-flash">1024 B</div>
-            </div>
-            <div class="metric">
-              <div class="metric-k">SRAM (RAM)</div>
-              <div class="metric-v" id="sim-sram">1024 B</div>
-            </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 1: Quên <code>const</code> cho bảng tra cứu (LUT)</span><span class="lang-en">Trap 1: Forgetting <code>const</code> on a Lookup Table</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (.data — 4 KB total!)</div><pre class="code-box"><code>uint8_t sin_lut[2048] = {128, 130, ...};
+/* 2 KB Flash LMA + 2 KB SRAM VMA */</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (.rodata — 2 KB Flash, 0 SRAM!)</div><pre class="code-box"><code>static const uint8_t sin_lut[2048] = {128, 130, ...};
+/* Only Flash, 0 bytes SRAM */</code></pre></div>
+        </div>
+
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 2: Khởi tạo <code>= {1}</code> cho buffer nháp lớn</span><span class="lang-en">Trap 2: Non-zero dummy init on a large scratch buffer</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (.data — slows boot!)</div><pre class="code-box"><code>uint8_t tx_scratch[1024] = { 1 };
+/* Wastes 1 KB Flash + boot copy time */</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (.bss — 0 B Flash!)</div><pre class="code-box"><code>static uint8_t tx_scratch[1024];
+/* Zeroed by Reset_Handler, 0 B Flash */</code></pre></div>
+        </div>
+
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 3: Mảng khổng lồ nằm trên Stack trong hàm / Task RTOS</span><span class="lang-en">Trap 3: Oversized local array on Stack</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (Stack Overflow / HardFault)</div><pre class="code-box"><code>void process_frame(void) {
+    uint8_t frame[8192]; /* Blows 4 KB task stack! */
+}</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (Controlled static .bss)</div><pre class="code-box"><code>static uint8_t s_frame[8192]; /* Audited in .map */
+void process_frame(void) { /* tiny stack frame */ }</code></pre></div>
+        </div>
+
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 4: <code>malloc</code> / <code>free</code> trong vòng lặp định kỳ</span><span class="lang-en">Trap 4: Periodic <code>malloc</code> / <code>free</code> inside loops</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (Fragmentation &amp; crash)</div><pre class="code-box"><code>while (1) {
+    uint8_t *p = malloc(256);
+    send_pkt(p); free(p);
+}</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (Static deterministic buffer)</div><pre class="code-box"><code>static uint8_t s_pkt[256];
+while (1) { send_pkt(s_pkt); }</code></pre></div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: LAB 01 -->
+      <section class="chapter" id="sec-5">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag">5 · LAB 01</span>
+            <h2><span class="lang-vi">Thực hành trên PC: Tự mắt đo đạc 6 phân vùng</span><span class="lang-en">PC Hands-on Lab: Measure All 6 Segments Yourself</span></h2>
           </div>
-          <div class="insp-row"><span class="insp-label" data-i18n="sim_nm_lbl">Ký hiệu `nm`:</span><code id="sim-nm">D</code></div>
-          <div class="alert-box alert-warn" id="sim-alert"></div>
         </div>
-      </div>
-    </section>
-
-    <!-- MODULE 3: Startup Sequence Stepper -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag">MODULE 03</span>
-        <h2 data-i18n="m3_title">Chuyện gì xảy ra TRƯỚC hàm main()? (Startup Sequence)</h2>
-      </div>
-      <p class="module-lead" data-i18n="m3_lead">Nhấn từng bước để theo dõi MCU nạp Stack Pointer, copy .data và xóa trắng .bss trước khi dòng đầu tiên của main() chạy.</p>
-
-      <div class="step-track" id="step-track"></div>
-      <div class="hw-state">
-        <div class="hw-box" id="hw-sp"><div class="hw-box-k">CPU Register SP</div><div class="hw-box-v" id="val-sp">???</div></div>
-        <div class="hw-box" id="hw-pc"><div class="hw-box-k">Program Counter (PC)</div><div class="hw-box-v" id="val-pc">0x00000000</div></div>
-        <div class="hw-box" id="hw-data"><div class="hw-box-k">SRAM .data</div><div class="hw-box-v" id="val-data">Garbage</div></div>
-        <div class="hw-box" id="hw-bss"><div class="hw-box-k">SRAM .bss</div><div class="hw-box-v" id="val-bss">Garbage</div></div>
-      </div>
-      <div class="inspector" style="margin-bottom:12px;">
-        <strong id="step-title"></strong>
-        <span id="step-desc" style="font-size:0.9rem;color:var(--muted);"></span>
-      </div>
-      <div class="ctrl-row">
-        <button class="btn" onclick="moveStep(-1)" data-i18n="btn_prev">← Bước trước</button>
-        <button class="btn btn-primary" onclick="moveStep(1)" data-i18n="btn_next">Bước tiếp →</button>
-        <button class="btn" onclick="setStep(0)" data-i18n="btn_reset">Đặt lại</button>
-      </div>
-    </section>
-
-    <!-- MODULE 4: STM32 vs ESP32-S3 & 4 Classic Bugs -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag">MODULE 04</span>
-        <h2 data-i18n="m4_title">STM32 vs ESP32-S3 &amp; 4 lỗi bộ nhớ kinh điển</h2>
-      </div>
-      <div class="tab-bar">
-        <button class="pill-btn active" id="tab-stm" onclick="setMcuTab('stm')">STM32F411 (Cortex-M4)</button>
-        <button class="pill-btn" id="tab-esp" onclick="setMcuTab('esp')">ESP32-S3 (ESP-IDF)</button>
-      </div>
-      <div class="inspector" id="mcu-panel" style="margin-bottom:14px;"></div>
-
-      <div class="bugs-grid">
-        <div class="bug-card">
-          <h4 data-i18n="b1_t">1. Mảng lớn cục bộ trên Stack</h4>
-          <p data-i18n="b1_d">Đặt buffer 4–64 KB trong hàm/Task RTOS gây Stack Overflow và HardFault âm thầm. Chuyển sang cấp phát tĩnh có kiểm soát.</p>
-        </div>
-        <div class="bug-card">
-          <h4 data-i18n="b2_t">2. Quên const cho bảng tra cứu (LUT)</h4>
-          <p data-i18n="b2_d">Bảng hằng thiếu const sẽ bị copy vào .data — chiếm gấp đôi bộ nhớ (vừa Flash LMA vừa SRAM VMA).</p>
-        </div>
-        <div class="bug-card">
-          <h4 data-i18n="b3_t">3. Nhầm lẫn từ khóa static trong hàm</h4>
-          <p data-i18n="b3_d">Biến static cục bộ KHÔNG nằm trên Stack; nó sống suốt đời firmware ở .data hoặc .bss.</p>
-        </div>
-        <div class="bug-card">
-          <h4 data-i18n="b4_t">4. Lạm dụng malloc / new / String</h4>
-          <p data-i18n="b4_d">Cấp phát động liên tục gây phân mảnh Heap khiến thiết bị treo sau vài ngày chạy dù tổng RAM trống vẫn còn.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- MODULE 5: Hands-on Lab -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag">MODULE 05 · LAB</span>
-        <h2 data-i18n="m5_title">Thực hành Lab 01 trên PC (`gcc`, `size`, `nm`, `.map`)</h2>
-      </div>
-      <p class="module-lead" data-i18n="m5_lead">Chạy trực tiếp trên Windows PowerShell trong thư mục lab/01_memory_model của repo này (chưa cần mua mạch thật).</p>
-      <div class="cmd-wrap">
-        <button class="copy-btn" onclick="copyCmd('lab-cmd', this)" data-i18n="btn_copy">Copy</button>
-        <pre class="code-box" id="lab-cmd">cd lab/01_memory_model
+        <p class="sec-lead"><span class="lang-vi">Chạy trong thư mục <code>lab/01_memory_model</code> bằng Windows PowerShell (chưa cần mua bo mạch thật).</span><span class="lang-en">Run inside <code>lab/01_memory_model</code> on Windows PowerShell (no hardware needed yet).</span></p>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('lab-cmd', this)">Copy</button>
+          <pre class="code-box" id="lab-cmd">cd lab/01_memory_model
 gcc -Wall -Wextra -O0 -g "-Wl,-Map=memory_lab.map" memory_lab.c -o memory_lab.exe
 .\memory_lab.exe
 size -A memory_lab.exe
 nm -n memory_lab.exe | Select-String -Pattern "g_sin_lut|g_firmware_name|g_boot_counter|g_sensor_buffer|g_error_count|s_call_count|s_magic|inspect_stack_frame"</pre>
-      </div>
-      <p style="font-size:0.86rem;color:var(--muted);margin-top:10px;" data-i18n="m5_note">💡 Lưu ý: Trên Windows MinGW (PE/COFF), phân vùng .rodata hiển thị là .rdata. Trên STM32/ESP32 (ELF), nó hiển thị đúng tên .rodata.</p>
-      <div class="ctrl-row" style="margin-top:12px;">
-        <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/01_memory_model" target="_blank" rel="noopener" data-i18n="btn_open_lab">Mở thư mục Lab 01 trên GitHub ↗</a>
-      </div>
-    </section>
+        </div>
+        <div class="callout c-info">
+          <span class="lang-vi"><strong>3 thí nghiệm bắt buộc:</strong> (1) Bỏ <code>const</code> ở <code>g_sin_lut</code> → xem <code>.data</code> tăng lên; (2) Đổi <code>g_boot_counter = 42</code> thành <code>0</code> → xem <code>nm</code> đổi từ <code>D</code> sang <code>B</code>; (3) Tăng <code>local_arr</code> lên <code>2 * 1024 * 1024</code> byte để tận mắt thấy Stack Overflow crash, rồi thêm <code>static</code> để chạy lại bình thường.</span>
+          <span class="lang-en"><strong>3 required experiments:</strong> (1) Remove <code>const</code> from <code>g_sin_lut</code> → watch <code>.data</code> grow; (2) Change <code>g_boot_counter = 42</code> to <code>0</code> → watch <code>nm</code> switch <code>D → B</code>; (3) Raise <code>local_arr</code> to <code>2 * 1024 * 1024</code> bytes to trigger a Stack Overflow crash, then add <code>static</code> to fix it.</span>
+        </div>
+        <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/01_memory_model" target="_blank" rel="noopener"><span class="lang-vi">Mở Lab 01 trên GitHub ↗</span><span class="lang-en">Open Lab 01 on GitHub ↗</span></a>
+      </section>
 
-    <!-- MODULE 6: Quiz -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag">MODULE 06 · QUIZ</span>
-        <h2 data-i18n="m6_title">Kiểm tra nhanh (5 câu hỏi bản chất)</h2>
-        <span id="quiz-score" class="badge" style="margin-left:auto;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);padding:4px 10px;border-radius:6px;font-size:0.8rem;font-weight:700;">0 / 5</span>
-      </div>
-      <div id="quiz-container"></div>
-      <button class="btn" onclick="resetQuiz()" data-i18n="btn_reset_quiz">Làm lại Quiz</button>
-    </section>
+      <!-- SECTION 6: QUIZ -->
+      <section class="chapter" id="sec-6">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag">6 · QUIZ</span>
+            <h2><span class="lang-vi">Kiểm tra tình huống thực tế (6 câu)</span><span class="lang-en">Real-World Scenario Quiz (6 Questions)</span></h2>
+          </div>
+          <span id="quiz-score" class="seg-tag" style="background:var(--accent-soft);color:var(--accent);font-size:0.82rem;padding:4px 10px;">0 / 6</span>
+        </div>
+        <div id="quiz-container"></div>
+        <button class="btn" onclick="resetQuiz()"><span class="lang-vi">Làm lại Quiz</span><span class="lang-en">Reset Quiz</span></button>
+      </section>
 
-    <!-- MODULE 7: Mini-Project -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag" style="background:var(--purple-soft);color:var(--purple);">MINI-PROJECT 01</span>
-        <h2 data-i18n="m7_title">Telemetry Memory Budget Audit (Tự code &amp; push lên repo của bạn)</h2>
-      </div>
-      <p class="module-lead" data-i18n="m7_lead">Mở file starter/telemetry_buggy.c, copy sang src/telemetry_fixed.c, sửa sạch 4 lỗi bộ nhớ (quên const, buffer .data thừa, Stack 64 KB/2 MB, malloc trong vòng lặp) rồi push bằng git:</p>
-      <div class="cmd-wrap">
-        <button class="copy-btn" onclick="copyCmd('mp-cmd', this)" data-i18n="btn_copy">Copy</button>
-        <pre class="code-box" id="mp-cmd">cd mini-project/01_memory_budget_audit
+      <!-- SECTION 7: MINI-PROJECT & OFFICIAL REFS -->
+      <section class="chapter" id="sec-7">
+        <div class="sec-head">
+          <div class="sec-head-left">
+            <span class="sec-tag" style="background:var(--purple-soft);color:var(--purple);">7 · MINI-PROJECT 01</span>
+            <h2><span class="lang-vi">Telemetry Memory Budget Audit (Tự code &amp; push lên repo của bạn)</span><span class="lang-en">Telemetry Memory Budget Audit (Code &amp; push to your repo)</span></h2>
+          </div>
+        </div>
+        <p class="sec-lead">
+          <span class="lang-vi">Sửa sạch 4 lỗi bộ nhớ trong <code>starter/telemetry_buggy.c</code> sang <code>src/telemetry_fixed.c</code>, đo bảng Trước/Sau bằng <code>size -A</code> và <code>nm</code>, điền vào README rồi <code>git push</code>.</span>
+          <span class="lang-en">Fix all 4 memory bugs from <code>starter/telemetry_buggy.c</code> into <code>src/telemetry_fixed.c</code>, record Before/After metrics with <code>size -A</code> &amp; <code>nm</code>, update README, and <code>git push</code>.</span>
+        </p>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('mp-cmd', this)">Copy</button>
+          <pre class="code-box" id="mp-cmd">cd mini-project/01_memory_budget_audit
 cp starter/telemetry_buggy.c src/telemetry_fixed.c
-# ... sửa 4 lỗi, biên dịch & điền bảng Trước/Sau vào README.md ...
+# ... fix 4 bugs, verify with size -A &amp; nm, update README.md ...
 git add src/telemetry_fixed.c README.md
 git commit -m "Complete mini-project 01: memory budget audit"
 git push origin main</pre>
-      </div>
-      <div class="ctrl-row" style="margin-top:12px;">
-        <a class="btn btn-primary" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/01_memory_budget_audit" target="_blank" rel="noopener" data-i18n="btn_open_mp">Mở Mini-Project 01 trên GitHub ↗</a>
-      </div>
-    </section>
+        </div>
+        <div style="margin:12px 0 20px;">
+          <a class="btn btn-primary" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/01_memory_budget_audit" target="_blank" rel="noopener"><span class="lang-vi">Mở Mini-Project 01 trên GitHub ↗</span><span class="lang-en">Open Mini-Project 01 on GitHub ↗</span></a>
+        </div>
 
-    <!-- Official References -->
-    <section class="module">
-      <div class="module-head">
-        <span class="mod-tag">DOCS</span>
-        <h2 data-i18n="ref_title">Góc tài liệu chính hãng (ST / Espressif / ARM)</h2>
-      </div>
-      <div class="ref-grid">
-        <a class="ref-card" href="https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener">
-          <div><strong>STM32F411 RM0383</strong><small data-i18n="ref_st">Memory map &amp; Flash/SRAM</small></div><span>PDF ↗</span>
-        </a>
-        <a class="ref-card" href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/memory-types.html" target="_blank" rel="noopener">
-          <div><strong>ESP32-S3 Memory Types</strong><small data-i18n="ref_esp">IRAM, DRAM, Cache, PSRAM</small></div><span>Docs ↗</span>
-        </a>
-        <a class="ref-card" href="https://developer.arm.com/docs/dui0553/b" target="_blank" rel="noopener">
-          <div><strong>ARM Cortex-M4 DUI0553</strong><small data-i18n="ref_arm">Vector Table, SP, Reset</small></div><span>Docs ↗</span>
-        </a>
-      </div>
-    </section>
+        <h3 class="sub-h"><span class="lang-vi">Góc tài liệu chính hãng (ST / Espressif / ARM)</span><span class="lang-en">Official References (ST / Espressif / ARM)</span></h3>
+        <div class="ref-grid">
+          <a class="ref-card" href="https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener">
+            <div><strong>STM32F411 RM0383</strong><small><span class="lang-vi">Bản đồ bộ nhớ &amp; Flash/SRAM</span><span class="lang-en">Memory map &amp; Flash/SRAM</span></small></div><span>PDF ↗</span>
+          </a>
+          <a class="ref-card" href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/memory-types.html" target="_blank" rel="noopener">
+            <div><strong>ESP32-S3 Memory Types</strong><small>IRAM, DRAM, Cache, PSRAM</small></div><span>Docs ↗</span>
+          </a>
+          <a class="ref-card" href="https://developer.arm.com/docs/dui0553/b" target="_blank" rel="noopener">
+            <div><strong>ARM Cortex-M4 DUI0553</strong><small>Vector Table, SP, Reset</small></div><span>Docs ↗</span>
+          </a>
+        </div>
+      </section>
 
-    <footer>
-      <span data-i18n="footer_left">Sau khi làm xong Lab &amp; Mini-Project, hãy tự ghi lại kiến thức cốt lõi vào file Obsidian: Mô hình bộ nhớ nhúng.md</span>
-      <span style="font-family:var(--mono);">thanh-ph08 · VI ⇄ EN</span>
-    </footer>
-  </main>
+      <footer>
+        <span><span class="lang-vi">Học xong Lab &amp; Mini-Project → tự tóm tắt lại vào file Obsidian: <code>Mô hình bộ nhớ nhúng.md</code></span><span class="lang-en">After Lab &amp; Mini-Project → write your own notes in Obsidian: <code>Mô hình bộ nhớ nhúng.md</code></span></span>
+        <span style="font-family:var(--mono);">thanh-ph08 · VI ⇄ EN</span>
+      </footer>
+    </main>
+  </div>
 
   <script>
     let currentLang = localStorage.getItem("emb_lang") || "vi";
+    let currentPipe = 0;
     let currentSeg = "text";
     let currentStep = 0;
-    let currentMcu = "stm";
     const simState = { scope: "global", init: "nonzero", size: 1024 };
     const quizAnswers = {};
 
-    const I18N = {
-      vi: {
-        nav_ch1: "← Chương 01",
-        nav_hub: "Hub",
-        nav_title: "Bài 01: Mô hình bộ nhớ nhúng",
-        eyebrow: "CHƯƠNG 01 · BÀI 01 · INTERACTIVE LAB",
-        hero_title: "Mô hình bộ nhớ nhúng (Embedded Memory Model)",
-        hero_desc: "Vi điều khiển không có OS/MMU cứu hộ khi tràn bộ nhớ. Hiểu rõ biến nằm ở Flash hay SRAM, thuộc phân vùng nào (.text, .rodata, .data, .bss, Heap, Stack) và điều gì xảy ra trước main() là nền tảng sống còn để viết firmware tin cậy.",
-        m1_title: "Khám phá bản đồ Flash vs SRAM (Click vào từng phân vùng)",
-        m1_lead: "Ví dụ điển hình trên STM32F411 (512 KB Flash, 128 KB SRAM). Chọn một phân vùng để soi nơi lưu trữ, ký hiệu nm và ví dụ C thực tế.",
-        seg_text_sub: "Vector Table + Mã máy",
-        seg_ro_sub: "Hằng số const, chuỗi literal",
-        seg_dlma_sub: "Bản sao khởi tạo khác 0",
-        seg_dvma_sub: "Biến toàn cục/static != 0",
-        seg_bss_sub: "Chưa khởi tạo hoặc = 0",
-        seg_heap_sub: "malloc / new (tăng lên)",
-        seg_free_name: "Vùng trống",
-        seg_free_sub: "Ranh giới an toàn Heap ↔ Stack",
-        seg_stack_sub: "Biến cục bộ, lời gọi hàm (giảm xuống)",
-        insp_flash: "Khi nạp:",
-        insp_run: "Khi chạy:",
-        insp_desc: "Bản chất:",
-        insp_risk: "Lưu ý rủi ro:",
-        m2_title: "Mô phỏng: Khai báo biến C sẽ chui vào phân vùng nào?",
-        m2_lead: "Tùy chỉnh phạm vi, từ khóa và giá trị khởi tạo để xem chính xác dung lượng Flash & SRAM tiêu tốn.",
-        sim_scope: "Phạm vi (Scope)",
-        sim_global: "Toàn cục (Global)",
-        sim_local: "Cục bộ trong hàm (Local)",
-        sim_qual: "Từ khóa (Qualifiers)",
-        sim_init: "Khởi tạo (Initialization)",
-        sim_nz: "Khác 0 (vd = 42 / LUT)",
-        sim_zero: "Chưa khởi tạo hoặc = 0",
-        sim_size: "Kích thước dữ liệu (Size)",
-        sim_sec: "Phân vùng",
-        sim_nm_lbl: "Ký hiệu nm:",
-        m3_title: "Chuyện gì xảy ra TRƯỚC hàm main()? (Startup Sequence)",
-        m3_lead: "Nhấn từng bước để theo dõi MCU nạp Stack Pointer, copy .data và xóa trắng .bss trước khi dòng đầu tiên của main() chạy.",
-        btn_prev: "← Bước trước",
-        btn_next: "Bước tiếp →",
-        btn_reset: "Đặt lại",
-        m4_title: "STM32 vs ESP32-S3 & 4 lỗi bộ nhớ kinh điển",
-        b1_t: "1. Mảng lớn cục bộ trên Stack",
-        b1_d: "Đặt buffer 4–64 KB trong hàm/Task RTOS gây Stack Overflow và HardFault âm thầm. Chuyển sang cấp phát tĩnh có kiểm soát.",
-        b2_t: "2. Quên const cho bảng tra cứu (LUT)",
-        b2_d: "Bảng hằng thiếu const sẽ bị copy vào .data — chiếm gấp đôi bộ nhớ (vừa Flash LMA vừa SRAM VMA).",
-        b3_t: "3. Nhầm lẫn từ khóa static trong hàm",
-        b3_d: "Biến static cục bộ KHÔNG nằm trên Stack; nó sống suốt đời firmware ở .data hoặc .bss.",
-        b4_t: "4. Lạm dụng malloc / new / String",
-        b4_d: "Cấp phát động liên tục gây phân mảnh Heap khiến thiết bị treo sau vài ngày chạy dù tổng RAM trống vẫn còn.",
-        m5_title: "Thực hành Lab 01 trên PC (gcc, size, nm, .map)",
-        m5_lead: "Chạy trực tiếp trên Windows PowerShell trong thư mục lab/01_memory_model của repo này (chưa cần mua mạch thật).",
-        btn_copy: "Copy",
-        m5_note: "💡 Lưu ý: Trên Windows MinGW (PE/COFF), phân vùng .rodata hiển thị là .rdata. Trên STM32/ESP32 (ELF), nó hiển thị đúng tên .rodata.",
-        btn_open_lab: "Mở thư mục Lab 01 trên GitHub ↗",
-        m6_title: "Kiểm tra nhanh (5 câu hỏi bản chất)",
-        btn_reset_quiz: "Làm lại Quiz",
-        m7_title: "Telemetry Memory Budget Audit (Tự code & push lên repo của bạn)",
-        m7_lead: "Mở file starter/telemetry_buggy.c, copy sang src/telemetry_fixed.c, sửa sạch 4 lỗi bộ nhớ (quên const, buffer .data thừa, Stack 64 KB/2 MB, malloc trong vòng lặp) rồi push bằng git:",
-        btn_open_mp: "Mở Mini-Project 01 trên GitHub ↗",
-        ref_title: "Góc tài liệu chính hãng (ST / Espressif / ARM)",
-        ref_st: "Memory map & Flash/SRAM",
-        ref_esp: "IRAM, DRAM, Cache, PSRAM",
-        ref_arm: "Vector Table, SP, Reset",
-        footer_left: "Sau khi làm xong Lab & Mini-Project, hãy tự ghi lại kiến thức cốt lõi vào file Obsidian: Mô hình bộ nhớ nhúng.md"
-      },
-      en: {
-        nav_ch1: "← Chapter 01",
-        nav_hub: "Hub",
-        nav_title: "Lesson 01: Embedded Memory Model",
-        eyebrow: "CHAPTER 01 · LESSON 01 · INTERACTIVE LAB",
-        hero_title: "Embedded Memory Model",
-        hero_desc: "Microcontrollers have no OS/MMU to save you from memory corruption. Knowing whether data lives in Flash or SRAM, which segment owns it (.text, .rodata, .data, .bss, Heap, Stack), and what runs before main() is fundamental to reliable firmware.",
-        m1_title: "Flash vs SRAM Memory Map Explorer (Click any segment)",
-        m1_lead: "Representative layout of STM32F411 (512 KB Flash, 128 KB SRAM). Click a segment to inspect storage, nm symbol, and real C examples.",
-        seg_text_sub: "Vector Table + Machine Code",
-        seg_ro_sub: "const data & string literals",
-        seg_dlma_sub: "Non-zero init image",
-        seg_dvma_sub: "Global/static vars != 0",
-        seg_bss_sub: "Uninitialized or = 0",
-        seg_heap_sub: "malloc / new (grows up)",
-        seg_free_name: "Free Space",
-        seg_free_sub: "Safety gap Heap ↔ Stack",
-        seg_stack_sub: "Locals & call frames (grows down)",
-        insp_flash: "At flash:",
-        insp_run: "At runtime:",
-        insp_desc: "Purpose:",
-        insp_risk: "Key risk:",
-        m2_title: "Simulator: Where does your C variable go?",
-        m2_lead: "Toggle scope, qualifiers, initialization, and size to compute exact Flash & SRAM cost.",
-        sim_scope: "Scope",
-        sim_global: "Global",
-        sim_local: "Local (inside function)",
-        sim_qual: "Qualifiers",
-        sim_init: "Initialization",
-        sim_nz: "Non-zero (e.g. = 42 / LUT)",
-        sim_zero: "Uninitialized or = 0",
-        sim_size: "Data Size",
-        sim_sec: "Segment",
-        sim_nm_lbl: "nm symbol:",
-        m3_title: "What happens BEFORE main()? (Startup Sequence)",
-        m3_lead: "Step through how the MCU loads SP, copies .data, and zero-fills .bss before main() executes line 1.",
-        btn_prev: "← Prev",
-        btn_next: "Next →",
-        btn_reset: "Reset",
-        m4_title: "STM32 vs ESP32-S3 & 4 Classic Memory Bugs",
-        b1_t: "1. Huge local arrays on Stack",
-        b1_d: "Placing 4–64 KB buffers inside functions or RTOS tasks causes silent Stack Overflow and HardFaults. Use controlled static allocation.",
-        b2_t: "2. Missing const on lookup tables",
-        b2_d: "Without const, tables land in .data — costing double memory (both Flash LMA and SRAM VMA).",
-        b3_t: "3. Misunderstanding static in functions",
-        b3_d: "A static local variable does NOT live on the Stack; it lives permanently in .data or .bss.",
-        b4_t: "4. Overusing malloc / new / String",
-        b4_d: "Repeated dynamic allocation fragments the Heap and crashes long-running devices despite free RAM remaining.",
-        m5_title: "Hands-on Lab 01 on PC (gcc, size, nm, .map)",
-        m5_lead: "Run directly in Windows PowerShell inside lab/01_memory_model (no hardware board required yet).",
-        btn_copy: "Copy",
-        m5_note: "💡 Note: On Windows MinGW (PE/COFF), .rodata appears as .rdata. On STM32/ESP32 (ELF), it appears as .rodata.",
-        btn_open_lab: "Open Lab 01 on GitHub ↗",
-        m6_title: "Quick Check (5 Core Questions)",
-        btn_reset_quiz: "Reset Quiz",
-        m7_title: "Telemetry Memory Budget Audit (Code & push to your repo)",
-        m7_lead: "Copy starter/telemetry_buggy.c to src/telemetry_fixed.c, fix all 4 memory bugs (missing const, bloated .data scratch, 64 KB/2 MB Stack array, loop malloc), then push:",
-        btn_open_mp: "Open Mini-Project 01 on GitHub ↗",
-        ref_title: "Official References (ST / Espressif / ARM)",
-        ref_st: "Memory map & Flash/SRAM",
-        ref_esp: "IRAM, DRAM, Cache, PSRAM",
-        ref_arm: "Vector Table, SP, Reset",
-        footer_left: "After completing Lab & Mini-Project, write your own summary into Obsidian: Mô hình bộ nhớ nhúng.md"
-      }
-    };
+    const PIPELINE = [
+      { label: "1. Code C", vi: { title: "1. Source Code (.c / .h)", do: "Bạn khai báo hàm, biến toàn cục, static, const, mảng cục bộ và malloc.", files: "main.c, driver.c, config.h", bug: "Lỗi thiết kế bắt đầu ngay đây: quên const, đặt mảng to cục bộ, dùng malloc trong vòng lặp." },
+        en: { title: "1. Source Code (.c / .h)", do: "You declare functions, globals, statics, const tables, local arrays, and malloc calls.", files: "main.c, driver.c, config.h", bug: "Memory bugs start here: missing const, oversized locals, loop malloc calls." } },
+      { label: "2. Compiler", vi: { title: "2. Compiler (arm-none-eabi-gcc -c)", do: "Biên dịch từng file .c thành Object file (.o), tự gắn nhãn mỗi symbol vào section (.text, .rodata, .data, .bss) — CHƯA có địa chỉ thật.", files: "main.o, driver.o", bug: "Cờ tối ưu (-O0 / -Os / -O2) ảnh hưởng mạnh tới kích thước .text và việc tối ưu biến." },
+        en: { title: "2. Compiler (arm-none-eabi-gcc -c)", do: "Compiles each .c into an Object file (.o), tagging symbols into sections (.text, .rodata, .data, .bss) — no final addresses yet.", files: "main.o, driver.o", bug: "Optimization flags (-O0 / -Os / -O2) strongly affect .text size." } },
+      { label: "3. Linker + .ld", vi: { title: "3. Linker + Linker Script (.ld)", do: "Gom tất cả file .o và thư viện, dựa theo bản đồ trong .ld để gán ĐỊA CHỈ THẬT trên Flash/SRAM và xuất file .elf + .map.", files: "firmware.elf, firmware.map, stm32f411.ld", bug: "Nơi báo lỗi 'FLASH overflowed' hoặc 'RAM overflowed' và nơi bạn kiểm tra bản đồ địa chỉ." },
+        en: { title: "3. Linker + Linker Script (.ld)", do: "Combines all .o files + libs, uses .ld to assign REAL Flash/SRAM addresses, and outputs .elf + .map.", files: "firmware.elf, firmware.map, stm32f411.ld", bug: "Where 'FLASH/RAM overflowed' fires and where you audit final addresses." } },
+      { label: "4. Flasher", vi: { title: "4. Flasher (ST-Link / esptool)", do: "Chuyển .elf sang .bin/.hex rồi nạp .text, .rodata và bản sao .data (LMA) vào bộ nhớ Flash không bay hơi của MCU.", files: "firmware.bin / firmware.hex", bug: "Vùng .bss không cần nạp vào Flash — nên file .bin nhỏ hơn tổng SRAM thực tế dùng." },
+        en: { title: "4. Flasher (ST-Link / esptool)", do: "Converts .elf to .bin/.hex and writes .text, .rodata, and .data (LMA) into non-volatile Flash.", files: "firmware.bin / firmware.hex", bug: ".bss is NOT flashed — so .bin size is smaller than runtime SRAM usage." } },
+      { label: "5. MCU Run", vi: { title: "5. MCU Runtime (Startup → main())", do: "Reset nạp SP từ Flash, Reset_Handler copy .data sang SRAM, xóa .bss về 0, rồi mới chạy main(). Stack/Heap hoạt động sống trên SRAM.", files: "Flash + SRAM trên chip", bug: "Stack Overflow, phân mảnh Heap hoặc DMA trỏ sai vùng RAM sẽ nổ ngay tại đây!" },
+        en: { title: "5. MCU Runtime (Startup → main())", do: "Reset loads SP, Reset_Handler copies .data to SRAM and zeroes .bss, then calls main(). Stack/Heap grow live in SRAM.", files: "On-chip Flash + SRAM", bug: "Stack Overflow, Heap fragmentation, or bad DMA RAM addresses crash right here!" } }
+    ];
 
     const SEG_DATA = {
-      text: {
-        title: ".text", badge: "nm: T / t",
-        vi: { flash: "Flash (ROM)", run: "Flash (XIP trên STM32) / IRAM (ESP32)", desc: "Chứa Vector Table và toàn bộ mã máy thực thi của các hàm.", risk: "Đầy Flash nếu nhúng thư viện quá nặng (vd printf float không tối ưu)." },
-        en: { flash: "Flash (ROM)", run: "Flash (XIP on STM32) / IRAM (ESP32)", desc: "Holds the Vector Table and all compiled machine instructions.", risk: "Running out of Flash when pulling heavy libraries (e.g. full float printf)." },
-        code: "void control_loop(void) {\n    /* Code lives in .text */\n}"
-      },
-      rodata: {
-        title: ".rodata (.rdata)", badge: "nm: R / r",
-        vi: { flash: "Flash (ROM)", run: "Flash (chỉ đọc, 0 byte SRAM)", desc: "Chứa hằng số const toàn cục/static và chuỗi ký tự literal.", risk: "Nếu quên từ khóa const, bảng tra cứu bị đẩy sang .data và tốn SRAM vô ích." },
-        en: { flash: "Flash (ROM)", run: "Flash (read-only, 0 B SRAM)", desc: "Stores global/static const values and string literals.", risk: "Omitting const pushes lookup tables into .data, wasting precious SRAM." },
-        code: "const uint8_t g_sin_lut[16] = {128, 176, 218, ...};\nconst char g_name[] = \"Embedded-Lab\";"
-      },
-      data_lma: {
-        title: ".data (LMA)", badge: "Load Address",
-        vi: { flash: "Flash (LMA)", run: "Không đọc trực tiếp (chỉ để copy lúc boot)", desc: "Bản sao bất biến chứa giá trị khởi tạo ban đầu (!= 0) của vùng .data.", risk: "Mỗi biến khởi tạo khác 0 chiếm dung lượng ở CẢ Flash lẫn SRAM." },
-        en: { flash: "Flash (LMA)", run: "Not accessed directly (copied at boot)", desc: "Read-only initial values (!= 0) copied into SRAM before main().", risk: "Every non-zero initialized global/static variable occupies BOTH Flash and SRAM." },
-        code: "/* Initial value 42 stored in Flash (LMA) */\nuint32_t g_boot_counter = 42;"
-      },
-      data_vma: {
-        title: ".data (VMA)", badge: "nm: D / d",
-        vi: { flash: "Lấy từ .data (LMA) ở Flash", run: "SRAM (đọc/ghi suốt đời firmware)", desc: "Biến toàn cục hoặc static có giá trị khởi tạo KHÁC 0.", risk: "Làm chậm thời gian khởi động nếu .data quá lớn (Startup code phải copy)." },
-        en: { flash: "Loaded from Flash LMA", run: "SRAM (read/write for entire lifetime)", desc: "Global or static variables initialized to a NON-ZERO value.", risk: "Slows boot time if bloated (Startup code must copy every byte)." },
-        code: "uint32_t g_boot_counter = 42;\nstatic uint32_t s_magic = 0xCAFEBABE;"
-      },
-      bss: {
-        title: ".bss", badge: "nm: B / b",
-        vi: { flash: "0 byte (chỉ lưu kích thước)", run: "SRAM (xóa về 0 trước main())", desc: "Biến toàn cục hoặc static không khởi tạo hoặc khởi tạo = 0.", risk: "Tốn SRAM nhưng KHÔNG tốn Flash! Nơi lý tưởng cho các static buffer lớn." },
-        en: { flash: "0 bytes (size metadata only)", run: "SRAM (zeroed before main())", desc: "Global or static variables that are uninitialized or initialized to 0.", risk: "Uses SRAM with zero Flash cost! Ideal for large static buffers." },
-        code: "uint8_t g_sensor_buf[256]; /* Uninit -> .bss */\nuint32_t g_error_count = 0; /* Zero -> .bss */"
-      },
-      heap: {
-        title: "Heap ↑", badge: "Dynamic SRAM",
-        vi: { flash: "—", run: "SRAM (tăng từ thấp → cao)", desc: "Bộ nhớ động do malloc(), calloc(), new cấp phát lúc chạy.", risk: "Phân mảnh bộ nhớ (Fragmentation), rò rỉ (Leak) và thời gian cấp phát không xác định." },
-        en: { flash: "—", run: "SRAM (grows low → high)", desc: "Dynamic memory managed by malloc(), calloc(), and new at runtime.", risk: "Heap fragmentation, leaks, and non-deterministic execution time." },
-        code: "/* Avoid in critical embedded loops */\nuint8_t *p = malloc(128);"
-      },
-      free: {
-        title: "Free SRAM", badge: "Safety Margin",
-        vi: { flash: "—", run: "SRAM trống giữa Heap và Stack", desc: "Khoảng đệm sống còn ngăn Heap (tăng lên) và Stack (giảm xuống) đè lên nhau.", risk: "Nếu 2 đầu chạm nhau → ghi đè âm thầm, crash ngẫu nhiên cực khó debug." },
-        en: { flash: "—", run: "Unused SRAM between Heap & Stack", desc: "Critical buffer keeping Heap (growing up) and Stack (growing down) apart.", risk: "Collision causes silent memory corruption and hard-to-debug crashes." },
-        code: "/* Always check Stack High-Water Mark & .map file! */"
-      },
-      stack: {
-        title: "Stack ↓", badge: "Register: SP",
-        vi: { flash: "—", run: "SRAM (giảm từ cao → thấp)", desc: "Chứa biến cục bộ thường, tham số hàm, địa chỉ trả về và ngữ cảnh ngắt.", risk: "Stack Overflow khi đệ quy sâu hoặc khai báo mảng cục bộ lớn." },
-        en: { flash: "—", run: "SRAM (grows high → low)", desc: "Stores regular local vars, function args, return addresses, and ISR context.", risk: "Stack Overflow from deep recursion or oversized local arrays." },
-        code: "void foo(void) {\n    uint8_t tmp[64]; /* Lives on Stack */\n}"
-      }
+      text: { title: ".text", badge: "nm: T / t",
+        vi: { flash: "Flash (ROM)", run: "Flash (XIP trên STM32) / IRAM (ESP32)", use: "Mọi hàm, driver, ISR và Vector Table đầu Flash.", avoid: "Tránh kéo thư viện quá nặng (full printf float) khi Flash hạn hẹp." },
+        en: { flash: "Flash (ROM)", run: "Flash (XIP on STM32) / IRAM (ESP32)", use: "All functions, drivers, ISRs, and the Vector Table.", avoid: "Avoid heavy libs (full float printf) on small-Flash MCUs." },
+        code: "void TIM2_IRQHandler(void) {\n    /* Executable code in .text */\n}" },
+      rodata: { title: ".rodata (.rdata)", badge: "nm: R / r",
+        vi: { flash: "Flash (ROM)", run: "Flash (0 B SRAM)", use: "Bảng sin/cos, hệ số lọc FIR/IIR, font OLED, chuỗi log/CLI.", avoid: "Đừng quên từ khóa const — nếu quên sẽ bị đẩy sang .data!" },
+        en: { flash: "Flash (ROM)", run: "Flash (0 B SRAM)", use: "sin/cos LUTs, FIR/IIR coeffs, OLED fonts, log/CLI strings.", avoid: "Never omit const — it would move to .data and waste SRAM!" },
+        code: "static const uint8_t g_sin_lut[256] = {128, 131, ...};\nconst char g_ver[] = \"v1.0\";" },
+      data_lma: { title: ".data (LMA)", badge: "Flash Image",
+        vi: { flash: "Flash (LMA)", run: "Chỉ dùng 1 lần lúc boot để copy sang SRAM", use: "Lưu giá trị mặc định khác 0 khi mất điện (vd Kp=1.5f).", avoid: "Mỗi byte ở đây tốn cả Flash lẫn SRAM." },
+        en: { flash: "Flash (LMA)", run: "Copied to SRAM once at boot", use: "Preserves non-zero defaults across power loss (e.g. Kp=1.5f).", avoid: "Every byte here costs BOTH Flash and SRAM." },
+        code: "/* Initial value 1.5f lives in Flash (LMA) */\nfloat g_pid_kp = 1.5f;" },
+      data_vma: { title: ".data (VMA)", badge: "nm: D / d",
+        vi: { flash: "Copy từ Flash LMA", run: "SRAM (đọc/ghi suốt đời firmware)", use: "Biến toàn cục/static có giá trị khởi tạo khác 0 cần sửa lúc chạy.", avoid: "Đừng đặt buffer lớn ở đây nếu khởi tạo = 0 là đủ." },
+        en: { flash: "From Flash LMA", run: "SRAM (read/write all lifetime)", use: "Mutable global/static vars with non-zero startup values.", avoid: "Don't place large buffers here if zero-init suffices." },
+        code: "uint32_t g_boot_cfg = 115200;\nstatic uint32_t s_magic = 0xCAFEBABE;" },
+      bss: { title: ".bss", badge: "nm: B / b",
+        vi: { flash: "0 byte (chỉ lưu kích thước)", run: "SRAM (tự xóa về 0 trước main())", use: "Buffer DMA, Static Ring Buffer, mảng lịch sử cảm biến, Task stack tĩnh.", avoid: "Cẩn thận khi vượt tổng SRAM — kiểm tra file .map." },
+        en: { flash: "0 bytes (metadata only)", run: "SRAM (zeroed before main())", use: "DMA buffers, Static Ring Buffers, sensor histories, static RTOS stacks.", avoid: "Watch total SRAM budget in the .map file." },
+        code: "static uint8_t s_dma_rx[1024]; /* 0 B Flash! */\nuint32_t g_err_cnt = 0;" },
+      heap: { title: "Heap ↑", badge: "Dynamic SRAM",
+        vi: { flash: "—", run: "SRAM (tăng từ thấp → cao)", use: "Thư viện cấp phát động lúc init (1 lần duy nhất).", avoid: "TUYỆT ĐỐI CẤM malloc/free/String trong vòng lặp hoặc ISR!" },
+        en: { flash: "—", run: "SRAM (grows low → high)", use: "One-time dynamic init allocation (never freed).", avoid: "FORBIDDEN in loops, control paths, or ISRs!" },
+        code: "/* Risk: fragmentation over long uptime */\nuint8_t *p = malloc(256);" },
+      free: { title: "Free SRAM", badge: "Safety Margin",
+        vi: { flash: "—", run: "Vùng trống giữa Heap và Stack", use: "Đệm an toàn ngăn Heap và Stack đè lên nhau.", avoid: "Cạn kiệt vùng này → dữ liệu bị ghi đè âm thầm cực khó debug." },
+        en: { flash: "—", run: "Gap between Heap & Stack", use: "Safety margin keeping Heap and Stack apart.", avoid: "Zero margin causes silent corruption and random crashes." },
+        code: "/* Measure Stack High-Water Mark & audit .map */" },
+      stack: { title: "Stack ↓", badge: "Register: SP",
+        vi: { flash: "—", run: "SRAM (giảm cao → thấp)", use: "Biến cục bộ nhỏ, địa chỉ quay về LR, ngữ cảnh ngắt/RTOS.", avoid: "Cấm mảng lớn (4–64 KB) hoặc đệ quy không giới hạn." },
+        en: { flash: "—", run: "SRAM (grows high → low)", use: "Small locals, return address LR, ISR/RTOS context.", avoid: "Avoid huge local arrays (4–64 KB) or unbounded recursion." },
+        code: "void foo(void) {\n    uint32_t tmp = 0; /* OK on Stack */\n}" }
     };
 
     const STARTUP_STEPS = [
       { label: "0. Reset", sp: "???", pc: "0x00000000", data: "Garbage", bss: "Garbage", lit: [],
-        vi: ["Nhấn Reset / Cấp nguồn", "CPU dừng mọi hoạt động, thanh ghi chưa sạch, SRAM chứa dữ liệu rác ngẫu nhiên."],
-        en: ["Reset / Power-On", "CPU resets internal state; SRAM contains random garbage values."] },
+        vi: ["Nhấn Reset / Cấp nguồn", "CPU dừng mọi lệnh, SRAM chứa giá trị rác ngẫu nhiên."],
+        en: ["Reset / Power-On", "CPU resets; SRAM holds random garbage bytes."] },
       { label: "1. Load SP", sp: "0x20020000", pc: "0x00000004", data: "Garbage", bss: "Garbage", lit: ["hw-sp"],
-        vi: ["Nạp Stack Pointer từ đầu Flash", "Phần cứng ARM Cortex-M đọc word đầu tiên của Vector Table để nạp đỉnh SRAM vào thanh ghi SP."],
-        en: ["Load Stack Pointer from Flash", "Cortex-M hardware reads word 0 of the Vector Table into the SP register (top of SRAM)."] },
+        vi: ["Nạp Stack Pointer (_estack)", "Phần cứng ARM Cortex-M nạp word 0 của Vector Table vào thanh ghi SP."],
+        en: ["Load Stack Pointer (_estack)", "Cortex-M hardware loads Vector Table word 0 into SP."] },
       { label: "2. Reset_Handler", sp: "0x20020000", pc: "Reset_Handler", data: "Garbage", bss: "Garbage", lit: ["hw-sp","hw-pc"],
-        vi: ["Nhảy vào Reset_Handler", "CPU đọc word thứ 2 của Vector Table để nhảy vào hàm khởi động Startup viết bằng Assembly/C."],
-        en: ["Jump to Reset_Handler", "CPU fetches word 1 of the Vector Table and jumps into the startup Reset_Handler."] },
+        vi: ["Nhảy vào Reset_Handler", "CPU đọc word 1 của Vector Table để bắt đầu chạy Startup Code."],
+        en: ["Enter Reset_Handler", "CPU fetches word 1 of the Vector Table to begin Startup Code."] },
       { label: "3. Copy .data", sp: "0x20020000", pc: "copy_loop", data: "Copied (=42)", bss: "Garbage", lit: ["hw-data"],
-        vi: ["Copy .data từ Flash (LMA) → SRAM (VMA)", "Startup code chép toàn bộ giá trị khởi tạo khác 0 sang SRAM để CPU có thể đọc/ghi lúc chạy."],
-        en: ["Copy .data Flash (LMA) → SRAM (VMA)", "Startup code copies all non-zero initial values into SRAM so runtime code can modify them."] },
+        vi: ["Copy .data: Flash (_sidata) → SRAM (_sdata.._edata)", "Vòng lặp while chép toàn bộ giá trị khởi tạo khác 0 sang SRAM."],
+        en: ["Copy .data: Flash (_sidata) → SRAM (_sdata.._edata)", "While-loop copies all non-zero initial values into SRAM."] },
       { label: "4. Zero .bss", sp: "0x20020000", pc: "zero_loop", data: "Copied (=42)", bss: "All 0x00", lit: ["hw-bss"],
-        vi: ["Xóa trắng toàn bộ .bss về 0", "Đây là lý do chuẩn C đảm bảo mọi biến toàn cục/static chưa khởi tạo đều có giá trị 0."],
-        en: ["Zero-fill .bss", "This is why standard C guarantees uninitialized global/static variables start at 0."] },
+        vi: ["Xóa trắng .bss (_sbss.._ebss) về 0", "Đảm bảo chuẩn C: mọi biến toàn cục/static chưa khởi tạo đều bằng 0."],
+        en: ["Zero-fill .bss (_sbss.._ebss)", "Guarantees uninitialized global/static variables start at 0."] },
       { label: "5. SystemInit()", sp: "0x20020000", pc: "SystemInit", data: "Copied (=42)", bss: "All 0x00", lit: ["hw-pc"],
-        vi: ["Cấu hình xung nhịp cơ bản (SystemInit)", "Thiết lập FPU (nếu có) và clock nền trước khi vào ứng dụng chính."],
-        en: ["Basic Clock & FPU Setup (SystemInit)", "Enables FPU (if present) and baseline clock tree before handing off to application code."] },
+        vi: ["SystemInit(): Clock & FPU", "Thiết lập clock nền và bật FPU (nếu có) trước khi chạy code ứng dụng."],
+        en: ["SystemInit(): Clock & FPU", "Sets baseline clocks and enables FPU before entering user code."] },
       { label: "6. main()", sp: "0x2001FFxx", pc: "main()", data: "Ready ✓", bss: "Ready ✓", lit: ["hw-sp","hw-pc","hw-data","hw-bss"],
-        vi: ["Gọi hàm main()", "Lúc này toàn bộ biến toàn cục, static và Stack đều đã sẵn sàng — code của bạn bắt đầu chạy!"],
-        en: ["Enter main()", "Globals, statics, and Stack are now fully initialized — your application begins!"] }
+        vi: ["Nhảy vào main()", "Tất cả phân vùng đã sẵn sàng — firmware của bạn bắt đầu chạy!"],
+        en: ["Call main()", "Every segment is initialized — your firmware starts running!"] }
     ];
-
-    const MCU_TABS = {
-      stm: {
-        vi: "<strong>STM32F411CEU6 (ARM Cortex-M4F)</strong><br>• Flash nội bộ từ <code>0x08000000</code> (512 KB), chạy mã trực tiếp (XIP — Execute In Place).<br>• SRAM nội bộ từ <code>0x20000000</code> (128 KB) — chứa liền mạch .data, .bss, Heap, Stack.<br>• Tham khảo gốc: <em>STM32F411 RM0383 — Section 2.3 Embedded Memory Map</em>.",
-        en: "<strong>STM32F411CEU6 (ARM Cortex-M4F)</strong><br>• Internal Flash at <code>0x08000000</code> (512 KB), executing code directly (XIP).<br>• Internal SRAM at <code>0x20000000</code> (128 KB) — contiguous space for .data, .bss, Heap, Stack.<br>• Primary doc: <em>STM32F411 RM0383 — Section 2.3 Embedded Memory Map</em>."
-      },
-      esp: {
-        vi: "<strong>ESP32-S3 (ESP-IDF / Xtensa Dual-Core)</strong><br>• Flash ngoài (SPI Flash 4–16 MB) truy cập qua Cache để đọc code &amp; .rodata.<br>• SRAM nội (~512 KB) chia rõ <strong>IRAM</strong> (mã tốc độ cao, ISR gắn <code>IRAM_ATTR</code>) và <strong>DRAM</strong> (.data, .bss, Heap, Stack).<br>• Nếu ISR không nằm ở IRAM khi Flash đang ghi/xóa → chip sẽ Panic Reset!",
-        en: "<strong>ESP32-S3 (ESP-IDF / Xtensa Dual-Core)</strong><br>• External SPI Flash (4–16 MB) accessed through Cache for code &amp; .rodata.<br>• Internal SRAM (~512 KB) split into <strong>IRAM</strong> (fast code &amp; <code>IRAM_ATTR</code> ISRs) and <strong>DRAM</strong> (.data, .bss, Heap, Stack).<br>• Calling a non-IRAM ISR during Flash writes triggers a Panic Reset!"
-      }
-    };
 
     const QUIZ = [
       {
-        vi: { q: "1. Một mảng `static const uint8_t logo[1024] = {...};` khai báo BÊN TRONG một hàm nằm ở đâu và có gây tràn Stack không?",
-              opts: ["Nằm trên Stack — có thể gây tràn Stack", "Nằm ở .rodata (Flash) — KHÔNG tốn Stack, KHÔNG tốn SRAM", "Nằm ở .data — tốn gấp đôi bộ nhớ"],
-              exp: "Vì có `const` và `static`, compiler đặt nó vào `.rodata` trên Flash (0 byte SRAM, 0 byte Stack)." },
-        en: { q: "1. Where does `static const uint8_t logo[1024] = {...};` declared INSIDE a function go, and can it overflow the Stack?",
-              opts: ["On the Stack — risks Stack Overflow", "In .rodata (Flash) — 0 Stack, 0 SRAM", "In .data — costs double memory"],
-              exp: "`static` + `const` places the array in `.rodata` inside Flash (zero SRAM and zero Stack impact)." },
+        vi: { q: "1. Buffer nhận DMA cho UART tốc độ cao (1024 byte) nên đặt ở phân vùng nào?", opts: ["Cục bộ trên Stack trong task", "Biến static trong .bss (đúng bank SRAM hỗ trợ DMA)", "Trong .rodata bằng từ khóa const"], exp: "DMA cần địa chỉ SRAM cố định suốt thời gian truyền và phải ghi được dữ liệu → .bss là lựa chọn chuẩn (0 B Flash)." },
+        en: { q: "1. Where should a 1024-byte high-speed UART DMA RX buffer live?", opts: ["Local array on a task Stack", "Static buffer in .bss (DMA-accessible SRAM)", "In .rodata with const"], exp: "DMA needs a fixed, writable SRAM address for the entire transfer → .bss is ideal (0 B Flash)." },
         ans: 1
       },
       {
-        vi: { q: "2. Vì sao `uint32_t g_timeout = 1000;` tốn gấp đôi bộ nhớ vật lý so với `uint32_t g_timeout = 0;`?",
-              opts: ["Vì số 1000 cần 8 byte còn số 0 cần 4 byte", "Vì biến `= 1000` nằm ở `.data` (tốn cả Flash LMA lẫn SRAM VMA), còn `= 0` nằm ở `.bss` (chỉ tốn SRAM)", "Không hề tốn gấp đôi, giống hệt nhau"],
-              exp: "Giá trị khởi tạo `1000` phải lưu trên Flash để không mất khi tắt nguồn, và copy sang SRAM lúc boot để ghi được." },
-        en: { q: "2. Why does `uint32_t g_timeout = 1000;` take twice the physical memory of `uint32_t g_timeout = 0;`?",
-              opts: ["1000 takes 8 bytes while 0 takes 4 bytes", "`= 1000` goes to `.data` (Flash LMA + SRAM VMA), while `= 0` goes to `.bss` (SRAM only)", "They use the exact same physical memory"],
-              exp: "The non-zero value 1000 must be stored in Flash across power cycles and copied into SRAM at startup." },
-        ans: 1
-      },
-      {
-        vi: { q: "3. Ký hiệu nào trong lệnh `nm` biểu thị một biến toàn cục nằm trong phân vùng `.bss`?",
-              opts: ["D / d", "R / r", "B / b", "T / t"],
-              exp: "T=.text, R=.rodata/.rdata, D=.data, B=.bss (chữ hoa = global, chữ thường = static)." },
-        en: { q: "3. Which `nm` symbol letter indicates a variable lives in `.bss`?",
-              opts: ["D / d", "R / r", "B / b", "T / t"],
-              exp: "T=.text, R=.rodata/.rdata, D=.data, B=.bss (uppercase = global, lowercase = static)." },
+        vi: { q: "2. Một mảng `static const uint8_t font[2048] = {...};` nằm BÊN TRONG hàm sẽ tốn bao nhiêu Stack và SRAM?", opts: ["2048 B Stack, 0 SRAM", "0 B Stack, 2048 B SRAM", "0 B Stack, 0 B SRAM (nằm ở .rodata Flash)"], exp: "Nhờ `static` + `const`, compiler cất hẳn mảng vào Flash (.rodata) — không hề copy ra Stack!" },
+        en: { q: "2. How much Stack and SRAM does `static const uint8_t font[2048] = {...};` inside a function use?", opts: ["2048 B Stack, 0 SRAM", "0 B Stack, 2048 B SRAM", "0 B Stack, 0 B SRAM (.rodata in Flash)"], exp: "`static` + `const` places it straight in Flash (.rodata) — never copied to the Stack!" },
         ans: 2
       },
       {
-        vi: { q: "4. Bước nào trong Startup Sequence đảm bảo mọi biến toàn cục chưa khởi tạo có giá trị bằng 0 trước khi vào `main()`?",
-              opts: ["Nạp Stack Pointer từ Vector Table", "Điền 0 toàn bộ vùng nhớ `.bss`", "Gọi `malloc()` để cấp phát lại RAM"],
-              exp: "Reset_Handler thực hiện vòng lặp xóa trắng `.bss` về `0x00` ngay sau khi copy `.data`." },
-        en: { q: "4. Which Startup Sequence step guarantees uninitialized globals start at 0 before `main()`?",
-              opts: ["Loading SP from Vector Table", "Zero-filling the `.bss` segment", "Calling `malloc()` to reset RAM"],
-              exp: "Reset_Handler zeroes out the entire `.bss` range right after copying `.data`." },
+        vi: { q: "3. Vì sao `uint8_t buf[1024] = {1};` tệ hơn `uint8_t buf[1024];`?", opts: ["Không khác gì nhau", "Bản `= {1}` nằm ở .data (tốn 1 KB Flash + 1 KB SRAM và tốn thời gian copy lúc boot)", "Bản `= {1}` tự nhảy vào Heap"], exp: "Khởi tạo khác 0 biến nó thành .data (LMA trên Flash + VMA trên SRAM)." },
+        en: { q: "3. Why is `uint8_t buf[1024] = {1};` worse than `uint8_t buf[1024];`?", opts: ["No difference", "`= {1}` goes into .data (1 KB Flash + 1 KB SRAM + boot copy time)", "`= {1}` moves to the Heap"], exp: "Any non-zero init pushes it into .data, doubling memory cost." },
         ans: 1
       },
       {
-        vi: { q: "5. Trên STM32F411, nếu quên `const` ở bảng tra cứu 2 KB `uint8_t lut[2048] = {...};`, điều gì xảy ra?",
-              opts: ["Không ảnh hưởng gì", "Chiếm 2 KB Flash + 2 KB SRAM (`.data`) thay vì chỉ 2 KB Flash (`.rodata`)", "Bảng sẽ tự động nằm trên Heap"],
-              exp: "Quên `const` ép bảng vào `.data` → lãng phí 2 KB SRAM và làm chậm thời gian boot." },
-        en: { q: "5. On STM32F411, what happens if you forget `const` on `uint8_t lut[2048] = {...};`?",
-              opts: ["No impact at all", "Consumes 2 KB Flash + 2 KB SRAM (`.data`) instead of 2 KB Flash only (`.rodata`)", "Automatically moves to the Heap"],
-              exp: "Omitting `const` forces the table into `.data`, wasting 2 KB of SRAM and adding startup copy overhead." },
+        vi: { q: "4. Thiết bị còn trống tổng 40 KB Heap nhưng `malloc(16384)` vẫn trả về NULL. Nguyên nhân là gì?", opts: ["Heap không cho cấp phát trên 10 KB", "Phân mảnh bộ nhớ ngoài (External Fragmentation) — không có mảnh liền kề đủ 16 KB", "Do biến .bss xóa mất Heap"], exp: "40 KB trống bị xé lẻ bởi các block nhỏ nằm xen kẽ nên không đủ 1 vùng liền mạch 16 KB." },
+        en: { q: "4. Total free Heap is 40 KB, yet `malloc(16384)` returns NULL. Why?", opts: ["Heap forbids >10 KB blocks", "External Fragmentation — no contiguous 16 KB block exists", ".bss overwrote the Heap"], exp: "40 KB is scattered into smaller holes between live blocks." },
+        ans: 1
+      },
+      {
+        vi: { q: "5. Trên STM32F411, đoạn code nào trong `Reset_Handler` làm cho biến toàn cục chưa khởi tạo có giá trị bằng 0?", opts: ["Copy vòng lặp từ _sidata sang _sdata", "Vòng lặp điền 0 từ _sbss đến _ebss", "Bật FPU trong SystemInit()"], exp: "Chính vòng lặp xóa trắng vùng _sbss → _ebss đảm bảo quy tắc khởi tạo 0 của C." },
+        en: { q: "5. On STM32F411, which step in `Reset_Handler` guarantees uninitialized globals start at 0?", opts: ["Copy loop from _sidata to _sdata", "Zero-fill loop from _sbss to _ebss", "Enabling FPU in SystemInit()"], exp: "The _sbss → _ebss zero loop guarantees standard C zero-initialization." },
+        ans: 1
+      },
+      {
+        vi: { q: "6. Trên ESP32-S3 (ESP-IDF), vì sao một số hàm ngắt (ISR) phải gắn `IRAM_ATTR`?", opts: ["Để chạy nhanh hơn trên .rodata", "Để mã lệnh nằm trong SRAM nội (IRAM), vẫn chạy an toàn ngay cả khi Flash ngoài đang ghi/xóa", "Để tiết kiệm Heap"], exp: "Khi SPI Flash bị vô hiệu hóa lúc ghi/xóa, CPU gọi ISR nằm ngoài IRAM sẽ gây Panic Reset." },
+        en: { q: "6. On ESP32-S3 (ESP-IDF), why do critical ISRs require `IRAM_ATTR`?", opts: ["To store them in .rodata", "To keep code in internal IRAM so it runs safely even while external Flash is writing/erasing", "To reduce Heap usage"], exp: "External SPI Flash cache is disabled during Flash writes; non-IRAM ISRs crash with a Panic." },
         ans: 1
       }
     ];
@@ -828,14 +1256,10 @@ git push origin main</pre>
       document.documentElement.lang = lang;
       document.getElementById("btn-vi").classList.toggle("active", lang === "vi");
       document.getElementById("btn-en").classList.toggle("active", lang === "en");
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const k = el.getAttribute("data-i18n");
-        if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
-      });
+      renderPipeline();
       selectSeg(currentSeg);
       updateSim();
       renderStepper();
-      setMcuTab(currentMcu);
       renderQuiz();
     }
 
@@ -846,18 +1270,43 @@ git push origin main</pre>
       document.getElementById("theme-btn").textContent = next === "dark" ? "☀️" : "🌙";
     }
 
+    function toggleAllSegs(open) {
+      document.querySelectorAll(".seg-detail").forEach(d => d.open = open);
+    }
+
+    function renderPipeline() {
+      const p = document.getElementById("pipeline");
+      p.innerHTML = PIPELINE.map((st, idx) =>
+        `<button class="pipe-btn ${idx===currentPipe?'active':''}" onclick="selectPipe(${idx})">${st.label}</button>` +
+        (idx < PIPELINE.length - 1 ? `<span class="pipe-arrow">→</span>` : "")
+      ).join("");
+      const d = PIPELINE[currentPipe][currentLang];
+      const lblDo = currentLang === "vi" ? "Làm gì:" : "What happens:";
+      const lblFiles = currentLang === "vi" ? "File / Công cụ:" : "Files / Tools:";
+      const lblBug = currentLang === "vi" ? "Lưu ý lỗi:" : "Bug watch:";
+      document.getElementById("pipe-inspector").innerHTML =
+        `<strong>${d.title}</strong>` +
+        `<div class="insp-row"><span class="insp-label">${lblDo}</span><span>${d.do}</span></div>` +
+        `<div class="insp-row"><span class="insp-label">${lblFiles}</span><code>${d.files}</code></div>` +
+        `<div class="insp-row"><span class="insp-label">${lblBug}</span><span style="color:var(--amber);">${d.bug}</span></div>`;
+    }
+    function selectPipe(i) { currentPipe = i; renderPipeline(); }
+
     function selectSeg(id) {
       currentSeg = id;
       document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.seg === id));
       const d = SEG_DATA[id];
       const t = d[currentLang];
-      document.getElementById("insp-title").textContent = d.title;
-      document.getElementById("insp-badge").textContent = d.badge;
-      document.getElementById("insp-flash").textContent = t.flash;
-      document.getElementById("insp-run").textContent = t.run;
-      document.getElementById("insp-desc").textContent = t.desc;
-      document.getElementById("insp-risk").textContent = t.risk;
-      document.getElementById("insp-code").textContent = d.code;
+      const l = currentLang === "vi"
+        ? { f: "Khi nạp:", r: "Khi chạy:", u: "Xài ở đâu:", a: "Lưu ý / Tránh:" }
+        : { f: "At flash:", r: "At runtime:", u: "Where used:", a: "Avoid / Note:" };
+      document.getElementById("seg-inspector").innerHTML =
+        `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-family:var(--mono);font-size:1rem;">${d.title}</strong><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">${d.badge}</span></div>` +
+        `<div class="insp-row"><span class="insp-label">${l.f}</span><span>${t.flash}</span></div>` +
+        `<div class="insp-row"><span class="insp-label">${l.r}</span><span>${t.run}</span></div>` +
+        `<div class="insp-row"><span class="insp-label">${l.u}</span><span>${t.use}</span></div>` +
+        `<div class="insp-row"><span class="insp-label">${l.a}</span><span style="color:var(--amber);">${t.avoid}</span></div>` +
+        `<pre class="code-box"><code>${d.code}</code></pre>`;
     }
 
     function setSim(key, val) {
@@ -888,44 +1337,30 @@ git push origin main</pre>
       const arrPart = sz === 4 ? "" : `[${sz}]`;
       const initPart = isNZ ? (sz === 4 ? " = 42" : " = { 1, 2, 3 }") : (isGlobal || isStatic ? " = 0" : "");
       const prefix = `${isStatic ? "static " : ""}${isConst ? "const " : ""}`;
-      const code = isGlobal
+      document.getElementById("sim-code").textContent = isGlobal
         ? `${prefix}${declType} g_var${arrPart}${initPart};`
         : `void my_func(void) {\n    ${prefix}${declType} l_var${arrPart}${initPart};\n}`;
-      document.getElementById("sim-code").textContent = code;
 
-      let sec = "", flash = 0, sram = 0, nm = "", alertCls = "alert-ok", alertMsg = "";
+      let sec = "", flash = 0, sram = 0, nm = "", cls = "c-ok", msg = "";
       if (isGlobal || isStatic) {
         if (isConst) {
-          sec = ".rodata"; flash = sz; sram = 0; nm = isStatic ? "r" : "R";
-          alertCls = "alert-ok";
-          alertMsg = lang === "vi"
-            ? "✅ Tối ưu tốt! Nằm gọn trên Flash, không tốn byte SRAM nào và không tốn Stack."
-            : "✅ Optimal! Placed in Flash only — consumes zero SRAM and zero Stack.";
+          sec = ".rodata"; flash = sz; sram = 0; nm = isStatic ? "r" : "R"; cls = "c-ok";
+          msg = lang === "vi" ? "✅ Tối ưu! Chỉ tốn Flash, 0 B SRAM, 0 B Stack." : "✅ Optimal! Flash only, 0 B SRAM, 0 B Stack.";
         } else if (isNZ) {
-          sec = ".data"; flash = sz; sram = sz; nm = isStatic ? "d" : "D";
-          alertCls = "alert-warn";
-          alertMsg = lang === "vi"
-            ? `⚠️ Tốn gấp đôi bộ nhớ (${sz} B Flash + ${sz} B SRAM)! Nếu dữ liệu không đổi, hãy thêm const.`
-            : `⚠️ Costs double memory (${sz} B Flash + ${sz} B SRAM)! Add const if read-only.`;
+          sec = ".data"; flash = sz; sram = sz; nm = isStatic ? "d" : "D"; cls = "c-warn";
+          msg = lang === "vi" ? `⚠️ Tốn gấp đôi (${sz} B Flash + ${sz} B SRAM)! Thêm const nếu chỉ đọc.` : `⚠️ Double cost (${sz} B Flash + ${sz} B SRAM)! Add const if read-only.`;
         } else {
-          sec = ".bss"; flash = 0; sram = sz; nm = isStatic ? "b" : "B";
-          alertCls = "alert-ok";
-          alertMsg = lang === "vi"
-            ? "✅ Chuẩn cho buffer lớn! Chỉ tốn SRAM, không tốn Flash và được xóa về 0 trước main()."
-            : "✅ Great for large buffers! Uses SRAM with zero Flash cost; zeroed before main().";
+          sec = ".bss"; flash = 0; sram = sz; nm = isStatic ? "b" : "B"; cls = "c-ok";
+          msg = lang === "vi" ? "✅ Chuẩn cho buffer lớn! 0 B Flash, xóa trắng về 0 trước main()." : "✅ Ideal for large buffers! 0 B Flash, zeroed before main().";
         }
       } else {
         sec = "Stack ↓"; flash = 0; sram = sz; nm = "(runtime SP)";
         if (sz >= 1024) {
-          alertCls = "alert-danger";
-          alertMsg = lang === "vi"
-            ? `🚨 Nguy cơ Stack Overflow! Mảng ${sz} B trên Stack có thể làm tràn Task RTOS (thường chỉ 2–8 KB).`
-            : `🚨 Stack Overflow risk! A ${sz} B local array can blow an RTOS task stack (often 2–8 KB).`;
+          cls = "c-danger";
+          msg = lang === "vi" ? `🚨 Nguy cơ Stack Overflow! Mảng ${sz} B có thể làm tràn Task RTOS.` : `🚨 Stack Overflow risk! ${sz} B can blow an RTOS task stack.`;
         } else {
-          alertCls = "alert-ok";
-          alertMsg = lang === "vi"
-            ? "ℹ️ Biến cục bộ nhỏ nằm trên Stack, tự giải phóng khi thoát hàm."
-            : "ℹ️ Small local variable on Stack; automatically reclaimed on return.";
+          cls = "c-info";
+          msg = lang === "vi" ? "ℹ️ An toàn: biến cục bộ nhỏ tự thu hồi khi thoát hàm." : "ℹ️ Safe: tiny local reclaimed automatically on return.";
         }
       }
       document.getElementById("sim-sec").textContent = sec;
@@ -933,39 +1368,30 @@ git push origin main</pre>
       document.getElementById("sim-sram").textContent = `${sram} B`;
       document.getElementById("sim-nm").textContent = nm;
       const box = document.getElementById("sim-alert");
-      box.className = `alert-box ${alertCls}`;
-      box.textContent = alertMsg;
+      box.className = `callout ${cls}`;
+      box.style.margin = "0";
+      box.textContent = msg;
     }
 
     function renderStepper() {
       const track = document.getElementById("step-track");
-      track.innerHTML = STARTUP_STEPS.map((s, idx) =>
-        `<button class="step-pill ${idx===currentStep?'active':(idx<currentStep?'done':'')}" onclick="setStep(${idx})">${s.label}</button>`
+      track.innerHTML = STARTUP_STEPS.map((s, i) =>
+        `<button class="step-pill ${i===currentStep?'active':(i<currentStep?'done':'')}" onclick="setStep(${i})">${s.label}</button>`
       ).join("");
       const st = STARTUP_STEPS[currentStep];
       document.getElementById("val-sp").textContent = st.sp;
       document.getElementById("val-pc").textContent = st.pc;
       document.getElementById("val-data").textContent = st.data;
       document.getElementById("val-bss").textContent = st.bss;
-      ["hw-sp","hw-pc","hw-data","hw-bss"].forEach(id => {
-        document.getElementById(id).classList.toggle("lit", st.lit.includes(id));
-      });
+      ["hw-sp","hw-pc","hw-data","hw-bss"].forEach(id => document.getElementById(id).classList.toggle("lit", st.lit.includes(id)));
       document.getElementById("step-title").textContent = st[currentLang][0];
       document.getElementById("step-desc").textContent = st[currentLang][1];
     }
     function setStep(i) { currentStep = Math.max(0, Math.min(STARTUP_STEPS.length - 1, i)); renderStepper(); }
     function moveStep(d) { setStep(currentStep + d); }
 
-    function setMcuTab(id) {
-      currentMcu = id;
-      document.getElementById("tab-stm").classList.toggle("active", id === "stm");
-      document.getElementById("tab-esp").classList.toggle("active", id === "esp");
-      document.getElementById("mcu-panel").innerHTML = MCU_TABS[id][currentLang];
-    }
-
     function copyCmd(id, btn) {
-      const txt = document.getElementById(id).textContent;
-      navigator.clipboard.writeText(txt).then(() => {
+      navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
         const old = btn.textContent;
         btn.textContent = currentLang === "vi" ? "Đã copy ✓" : "Copied ✓";
         setTimeout(() => btn.textContent = old, 1400);
@@ -979,7 +1405,7 @@ git push origin main</pre>
         const t = item[currentLang];
         const chosen = quizAnswers[qi];
         if (chosen === item.ans) score++;
-        const optsHtml = t.opts.map((o, oi) => {
+        const opts = t.opts.map((o, oi) => {
           let cls = "quiz-opt";
           if (chosen !== undefined) {
             if (oi === item.ans) cls += " correct";
@@ -987,19 +1413,35 @@ git push origin main</pre>
           }
           return `<button class="${cls}" ${chosen!==undefined?"disabled":""} onclick="answerQuiz(${qi},${oi})">${o}</button>`;
         }).join("");
-        const expHtml = chosen !== undefined ? `<div class="quiz-exp">${t.exp}</div>` : "";
-        return `<div class="quiz-item"><div class="quiz-q">${t.q}</div><div class="quiz-opts">${optsHtml}</div>${expHtml}</div>`;
+        const exp = chosen !== undefined ? `<div class="quiz-exp">${t.exp}</div>` : "";
+        return `<div class="quiz-item"><div class="quiz-q">${t.q}</div><div class="quiz-opts">${opts}</div>${exp}</div>`;
       }).join("");
       document.getElementById("quiz-score").textContent = `${score} / ${QUIZ.length}`;
     }
     function answerQuiz(qi, oi) { quizAnswers[qi] = oi; renderQuiz(); }
     function resetQuiz() { Object.keys(quizAnswers).forEach(k => delete quizAnswers[k]); renderQuiz(); }
 
+    /* Highlight active sidebar TOC link on scroll */
+    function initTocSpy() {
+      const links = Array.from(document.querySelectorAll("#toc-list a"));
+      const targets = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const id = "#" + entry.target.id;
+            links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === id));
+          }
+        });
+      }, { rootMargin: "-15% 0px -70% 0px", threshold: 0.01 });
+      targets.forEach(t => observer.observe(t));
+    }
+
     (function init() {
       const theme = localStorage.getItem("emb_theme") || "dark";
       document.documentElement.setAttribute("data-theme", theme);
       document.getElementById("theme-btn").textContent = theme === "dark" ? "☀️" : "🌙";
       setLang(currentLang);
+      initTocSpy();
     })();
   </script>
 </body>
