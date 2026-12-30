@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 03: volatile and const | thanh-ph08</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a class="btn" href="./index.html"><span class="lang-vi">← Chương 01</span><span class="lang-en">← Chapter 01</span></a>
+        <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/">Hub</a>
+        <strong style="font-size:0.9rem;"><span class="lang-vi">Bài 03: Từ khóa volatile &amp; const</span><span class="lang-en">Lesson 03: volatile &amp; const</span></strong>
+      </div>
+      <div class="nav-right">
+        <div class="lang-toggle">
+          <button id="btn-vi" class="active" onclick="setLang('vi')">VI</button>
+          <button id="btn-en" onclick="setLang('en')">EN</button>
+        </div>
+        <button class="btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
+        <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-heading"><span class="lang-vi">Mục lục cây (Lớn → Nhỏ)</span><span class="lang-en">Contents (Big → Detail)</span></div>
+      <ul class="toc-list" id="toc-list">
+        <li><a href="#sec-0"><span class="lang-vi">0. Bức tranh lớn (-O0 vs -O2)</span><span class="lang-en">0. Big Picture (-O0 vs -O2)</span></a></li>
+        <li>
+          <a href="#sec-1"><span class="lang-vi">1. Đi sâu volatile</span><span class="lang-en">1. Deep Dive: volatile</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-1-1"><span class="lang-vi">1.1 Trình xem Assembly -O2</span><span class="lang-en">1.1 -O2 Assembly Viewer</span></a></li>
+            <li><a href="#sub-1-2"><span class="lang-vi">1.2 3 chỗ BẮT BUỘC dùng</span><span class="lang-en">1.2 3 Mandatory Uses</span></a></li>
+            <li><a href="#sub-1-3"><span class="lang-vi">1.3 volatile ≠ Atomic!</span><span class="lang-en">1.3 volatile ≠ Atomic!</span></a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#sec-2"><span class="lang-vi">2. const &amp; Ma trận con trỏ</span><span class="lang-en">2. const &amp; Qualifier Matrix</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-2-1"><span class="lang-vi">2.1 Bộ giải mã Right-to-Left</span><span class="lang-en">2.1 Right-to-Left Decoder</span></a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-3"><span class="lang-vi">3. 4 Bẫy: Bad vs Good</span><span class="lang-en">3. 4 Traps: Bad vs Good</span></a></li>
+        <li><a href="#sec-4"><span class="lang-vi">4. Thực hành Lab 03</span><span class="lang-en">4. Hands-on Lab 03</span></a></li>
+        <li><a href="#sec-5"><span class="lang-vi">5. Quiz (6 câu)</span><span class="lang-en">5. Scenario Quiz (6Q)</span></a></li>
+        <li><a href="#sec-6"><span class="lang-vi">6. Mini-Project 03</span><span class="lang-en">6. Mini-Project 03</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <span class="eyebrow"><span class="lang-vi">CHƯƠNG 01 · BÀI 03 · INTERACTIVE TEXTBOOK</span><span class="lang-en">CHAPTER 01 · LESSON 03 · INTERACTIVE TEXTBOOK</span></span>
+        <h1><span class="lang-vi">Từ khóa <code>volatile</code> và <code>const</code></span><span class="lang-en">The <code>volatile</code> and <code>const</code> Keywords</span></h1>
+        <p>
+          <span class="lang-vi">Lỗi kinh điển nhất khi đưa firmware ra sản phẩm là <em>"Chạy Debug (<code>-O0</code>) thì ngon, bật Release (<code>-O2</code>) là treo cứng!"</em>. Hiểu đúng <code>volatile</code> và <code>const</code> giúp bạn kiểm soát chính xác trình biên dịch.</span>
+          <span class="lang-en">The most infamous embedded bug is <em>"Works in Debug (<code>-O0</code>), hangs forever in Release (<code>-O2</code>)!"</em>. Mastering <code>volatile</code> and <code>const</code> puts you in command of the compiler.</span>
+        </p>
+        <div class="hero-meta">
+          <span class="meta-pill">Compiler Optimization (-O0 vs -O2)</span>
+          <span class="meta-pill">MMIO / ISR / DMA Flags</span>
+          <span class="meta-pill">const volatile uint32_t * const</span>
+        </div>
+      </section>
+
+      <!-- 0. BIG PICTURE -->
+      <section class="chapter" id="sec-0">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">0</span><h2><span class="lang-vi">Bức tranh lớn: Compiler không biết có phần cứng &amp; ngắt!</span><span class="lang-en">Big Picture: The Compiler Doesn't Know About Hardware or ISRs</span></h2></div></div>
+        <p class="sec-lead">
+          <span class="lang-vi">Trình biên dịch (GCC) chỉ nhìn thấy dòng chảy tuần tự trong hàm C của bạn. Nếu nó thấy không có lệnh nào bên trong vòng lặp <code>while (flag == 0) {}</code> sửa biến <code>flag</code>, nó "thông minh" giả định <code>flag</code> mãi mãi bằng 0 và <strong>gộp thành vòng lặp treo vô tận</strong>! Từ khóa <code>volatile</code> cấm compiler thực hiện giả định đó.</span>
+          <span class="lang-en">The compiler (GCC) assumes your C thread is the only thing modifying memory. If nothing inside <code>while (flag == 0) {}</code> writes to <code>flag</code>, GCC assumes <code>flag</code> never changes and <strong>collapses it into an infinite hang</strong>. <code>volatile</code> forbids that optimization.</span>
+        </p>
+      </section>
+
+      <!-- 1. VOLATILE -->
+      <section class="chapter" id="sec-1">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">1</span><h2><span class="lang-vi">Phần lớn 1: Từ khóa <code>volatile</code></span><span class="lang-en">Part 1: The <code>volatile</code> Qualifier</span></h2></div></div>
+
+        <details class="deep" id="sub-1-1" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">1.1</span> <span class="lang-vi">Trình xem Assembly trực quan: <code>-O0</code> vs <code>-O2</code></span><span class="lang-en">Interactive Assembly Diff: <code>-O0</code> vs <code>-O2</code></span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="ctrl-row" style="margin-bottom:10px;">
+              <button class="pill-btn active" id="opt-o0" onclick="setAsm('opt','o0')">-O0 (Debug)</button>
+              <button class="pill-btn" id="opt-o2" onclick="setAsm('opt','o2')">-O2 (Release)</button>
+              <label class="chk-label" style="margin-left:10px;"><input type="checkbox" id="asm-vol" onchange="renderAsm()" /><code>volatile</code></label>
+            </div>
+            <pre class="code-box" id="asm-code"></pre>
+            <div class="callout c-warn" id="asm-note"></div>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-1-2" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">1.2</span> <span class="lang-vi">3 nơi BẮT BUỘC phải dùng <code>volatile</code></span><span class="lang-en">3 Mandatory Places for <code>volatile</code></span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong>1. MMIO Registers</strong><span class="lang-vi">Mọi thanh ghi ngoại vi (<code>UART-&gt;SR</code>, <code>ADC-&gt;DR</code>, <code>GPIOA-&gt;IDR</code>) vì phần cứng tự thay đổi bit bất cứ lúc nào.</span><span class="lang-en">All peripheral registers (<code>UART-&gt;SR</code>, <code>ADC-&gt;DR</code>, <code>GPIOA-&gt;IDR</code>) mutated asynchronously by hardware.</span></div>
+              <div class="axis-card ax-where"><strong>2. ISR-shared Globals</strong><span class="lang-vi">Biến/cờ do Interrupt Service Routine (ISR) ghi và vòng lặp <code>main()</code> đọc (vd <code>g_systick_ms</code>, <code>g_btn_flag</code>).</span><span class="lang-en">Flags/counters written in an ISR and polled in <code>main()</code> (e.g. <code>g_systick_ms</code>, <code>g_btn_flag</code>).</span></div>
+              <div class="axis-card ax-do"><strong>3. DMA / Multi-core Flags</strong><span class="lang-vi">Vùng cờ trạng thái hoặc buffer do bộ điều khiển DMA ghi thẳng vào SRAM mà CPU không hề chạy lệnh ghi nào.</span><span class="lang-en">Buffers/status flags written directly to SRAM by DMA hardware behind the CPU's back.</span></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-1-3">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--red-soft);color:var(--red);">1.3</span> <span class="lang-vi">Cảnh báo quan trọng: <code>volatile</code> ≠ Atomic và ≠ Mutex!</span><span class="lang-en">Crucial Rule: <code>volatile</code> ≠ Atomic &amp; ≠ Mutex!</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi">Rất nhiều người nhầm <code>volatile uint32_t g_cnt;</code> giúp <code>g_cnt++</code> an toàn trong đa luồng/ngắt. <strong>SAI!</strong> Phép <code>g_cnt++</code> vẫn gồm 3 lệnh CPU: <code>LDR</code> (đọc) → <code>ADD</code> (cộng) → <code>STR</code> (ghi). Nếu ngắt chen giữa <code>LDR</code> và <code>STR</code>, dữ liệu vẫn bị mất!</span><span class="lang-en">Many mistakenly believe <code>volatile uint32_t g_cnt;</code> makes <code>g_cnt++</code> thread/ISR-safe. <strong>WRONG!</strong> <code>g_cnt++</code> still executes as 3 instructions: <code>LDR</code> → <code>ADD</code> → <code>STR</code>. An ISR firing mid-way causes lost updates!</span></p>
+            <p><span class="lang-vi">Để an toàn thật sự: dùng <strong>Critical Section</strong> (tắt ngắt ngắn hạn), <strong>C11 Atomics</strong>, hoặc <strong>Mutex / Queue của RTOS</strong> (Chương 03).</span><span class="lang-en">For real safety: use a short <strong>Critical Section</strong>, <strong>C11 Atomics</strong>, or an <strong>RTOS Mutex / Queue</strong> (Chapter 03).</span></p>
+          </div>
+        </details>
+      </section>
+
+      <!-- 2. CONST & QUALIFIER MATRIX -->
+      <section class="chapter" id="sec-2">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">2</span><h2><span class="lang-vi">Phần lớn 2: <code>const</code> &amp; Bộ giải mã con trỏ (Right-to-Left Rule)</span><span class="lang-en">Part 2: <code>const</code> &amp; Pointer Qualifier Decoder</span></h2></div></div>
+        <details class="deep" id="sub-2-1" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--purple-soft);color:var(--purple);">2.1</span> <span class="lang-vi">Mô phỏng: Đọc từ PHẢI sang TRÁI để không bao giờ nhầm con trỏ!</span><span class="lang-en">Interactive Decoder: Read Declarations Right-to-Left</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="ctrl-row" style="margin-bottom:10px;">
+              <label class="chk-label"><input type="checkbox" id="q-d-const" onchange="renderQual()" /><code>const</code> (<span class="lang-vi">dữ liệu</span><span class="lang-en">data</span>)</label>
+              <label class="chk-label"><input type="checkbox" id="q-d-vol" checked onchange="renderQual()" /><code>volatile</code> (<span class="lang-vi">dữ liệu</span><span class="lang-en">data</span>)</label>
+              <label class="chk-label"><input type="checkbox" id="q-p-const" onchange="renderQual()" /><code>const</code> (<span class="lang-vi">con trỏ</span><span class="lang-en">pointer</span>)</label>
+            </div>
+            <pre class="code-box" id="qual-code"></pre>
+            <div class="inspector" style="margin-top:10px;" id="qual-info"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- 3. 4 TRAPS -->
+      <section class="chapter" id="sec-3">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">3</span><h2><span class="lang-vi">Phần lớn 3: 4 Bẫy <code>volatile</code> / <code>const</code> (Bad vs Good)</span><span class="lang-en">Part 3: 4 Classic Traps (Bad vs Good)</span></h2></div></div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 1: Thiếu <code>volatile</code> cho cờ ngắt ISR</span><span class="lang-en">Trap 1: Missing <code>volatile</code> on ISR flag</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (hangs at -O2!)</div><pre class="code-box"><code>static uint8_t g_rx_done = 0;
+while (!g_rx_done) {}</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (re-reads RAM every loop)</div><pre class="code-box"><code>static volatile uint8_t g_rx_done = 0;
+while (!g_rx_done) {}</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 2: Vòng lặp delay rỗng bị xóa sạch ở <code>-O2</code></span><span class="lang-en">Trap 2: Empty delay loop deleted at <code>-O2</code></span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (deleted completely!)</div><pre class="code-box"><code>for (int i = 0; i &lt; 10000; i++) {}</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (better: use Timer/SysTick!)</div><pre class="code-box"><code>uint32_t t0 = g_tick_ms;
+while ((uint32_t)(g_tick_ms - t0) &lt; 10u) {}</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 3: Quên <code>volatile</code> khi ép kiểu địa chỉ thanh ghi</span><span class="lang-en">Trap 3: Omitting <code>volatile</code> in MMIO cast</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (reads cached value once)</div><pre class="code-box"><code>uint32_t *idr = (uint32_t *)0x40020010UL;</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (read-only HW reg)</div><pre class="code-box"><code>const volatile uint32_t * const idr =
+    (const volatile uint32_t *)0x40020010UL;</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 4: Dùng <code>volatile</code> thay cho Mutex / Critical Section</span><span class="lang-en">Trap 4: Assuming <code>volatile</code> makes <code>++</code> atomic</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (race condition!)</div><pre class="code-box"><code>volatile uint32_t g_cnt = 0;
+g_cnt++; /* LDR + ADD + STR */</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (protect with atomic/IRQ mask)</div><pre class="code-box"><code>__disable_irq();
+g_cnt++;
+__enable_irq();</code></pre></div>
+        </div>
+      </section>
+
+      <!-- 4. LAB 03 -->
+      <section class="chapter" id="sec-4">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">4 · LAB 03</span><h2><span class="lang-vi">Thực hành Lab 03: Soi Assembly <code>-O0</code> vs <code>-O2</code></span><span class="lang-en">Hands-on Lab 03: Inspect <code>-O0</code> vs <code>-O2</code> Assembly</span></h2></div></div>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('lab3-cmd', this)">Copy</button>
+          <pre class="code-box" id="lab3-cmd">cd lab/03_volatile_const
+gcc -std=c11 -Wall -Wextra -O2 -c volatile_lab.c -o lab_o2.o
+objdump -d lab_o2.o | Select-String -Context 0,12 "wait_flag_"</pre>
+        </div>
+        <div style="margin-top:12px;">
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/03_volatile_const" target="_blank" rel="noopener"><span class="lang-vi">Mở Lab 03 trên GitHub ↗</span><span class="lang-en">Open Lab 03 on GitHub ↗</span></a>
+        </div>
+      </section>
+
+      <!-- 5. QUIZ -->
+      <section class="chapter" id="sec-5">
+        <div class="sec-head">
+          <div class="sec-head-left"><span class="sec-tag">5 · QUIZ</span><h2><span class="lang-vi">Kiểm tra tình huống thực tế (6 câu)</span><span class="lang-en">Scenario Quiz (6 Questions)</span></h2></div>
+          <span id="quiz-score" class="seg-tag" style="background:var(--accent-soft);color:var(--accent);font-size:0.82rem;padding:4px 10px;">0 / 6</span>
+        </div>
+        <div id="quiz-container"></div>
+        <button class="btn" onclick="resetQuiz()"><span class="lang-vi">Làm lại Quiz</span><span class="lang-en">Reset Quiz</span></button>
+      </section>
+
+      <!-- 6. MINI-PROJECT 03 -->
+      <section class="chapter" id="sec-6">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag" style="background:var(--purple-soft);color:var(--purple);">6 · MINI-PROJECT 03</span><h2><span class="lang-vi"><code>-O2</code> ISR Watchdog &amp; Button Debounce Engine (Đa luồng thực tế)</span><span class="lang-en"><code>-O2</code> ISR Watchdog &amp; Button Debounce Engine (Multi-threaded)</span></h2></div></div>
+        <p class="sec-lead">
+          <span class="lang-vi">Viết <code>src/isr_engine.c</code> chạy dưới <strong><code>gcc -O2</code></strong> trong khi một luồng nền Win32 (<code>CreateThread</code>) giả lập Timer ISR 1 kHz &amp; nút nhấn có dội phím!</span>
+          <span class="lang-en">Implement <code>src/isr_engine.c</code> compiled at <strong><code>gcc -O2</code></strong> while a real Win32 background thread (<code>CreateThread</code>) emulates a 1 kHz Timer ISR &amp; bouncing button!</span>
+        </p>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('mp3-cmd', this)">Copy</button>
+          <pre class="code-box" id="mp3-cmd">cd mini-project/03_isr_watchdog_o2_engine
+gcc -std=c11 -Wall -Wextra -Werror -O2 -Iinclude src/isr_engine.c tests/test_mp03.c -o test_mp03.exe
+.\test_mp03.exe</pre>
+        </div>
+        <div class="lesson-nav">
+          <a class="btn" href="./02-pointers-bitops.html"><span class="lang-vi">← Bài 02: Con trỏ &amp; Bit</span><span class="lang-en">← Lesson 02: Pointers &amp; Bits</span></a>
+          <a class="btn btn-primary" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/03_isr_watchdog_o2_engine" target="_blank" rel="noopener"><span class="lang-vi">Mở Mini-Project 03 ↗</span><span class="lang-en">Open Mini-Project 03 ↗</span></a>
+          <a class="btn" href="./04-static-allocation.html"><span class="lang-vi">Bài 04: Cấp phát tĩnh →</span><span class="lang-en">Lesson 04: Static Alloc →</span></a>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Góc tài liệu chính hãng</span><span class="lang-en">Official References</span></h3>
+        <div class="ref-grid">
+          <a class="ref-card" href="https://developer.arm.com/docs/dui0553/b" target="_blank" rel="noopener"><div><strong>ARM Cortex-M4 DUI0553</strong><small>Memory access ordering &amp; barriers</small></div><span>Docs ↗</span></a>
+          <a class="ref-card" href="https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener"><div><strong>STM32F411 RM0383</strong><small>Peripheral status registers</small></div><span>PDF ↗</span></a>
+        </div>
+      </section>
+
+      <footer>
+        <span><span class="lang-vi">Học xong → tự ghi chép vào Obsidian: <code>Từ khóa volatile và const.md</code></span><span class="lang-en">Done? → write your own notes in Obsidian: <code>Từ khóa volatile và const.md</code></span></span>
+        <span style="font-family:var(--mono);">thanh-ph08 · VI ⇄ EN</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="./common.js"></script>
+  <script>
+    let asmOpt = "o0";
+    const quizAnswers = {};
+
+    const QUIZ = [
+      { vi: { q: "1. Biến cờ `g_dma_done` được bật trong DMA ISR và chờ trong `while(!g_dma_done)`. Chạy -O0 ok, -O2 treo cứng. Thiếu gì?", opts: ["Thiếu từ khóa const", "Thiếu từ khóa volatile", "Thiếu malloc"], exp: "Ở -O2, GCC cache biến không phải volatile vào thanh ghi CPU và không đọc lại SRAM." },
+        en: { q: "1. `g_dma_done` is set in DMA ISR and polled in `while(!g_dma_done)`. Works at -O0, hangs at -O2. What's missing?", opts: ["const", "volatile", "malloc"], exp: "At -O2, GCC caches non-volatile vars in a CPU register and stops re-reading SRAM." }, ans: 1 },
+      { vi: { q: "2. Kiểu khai báo nào chuẩn nhất cho con trỏ tới thanh ghi trạng thái CHỈ-ĐỌC của phần cứng (vd GPIOA->IDR)?", opts: ["uint32_t *p", "const uint32_t *p", "const volatile uint32_t * const p"], exp: "Con trỏ cố định (const p), code không được ghi (const data), nhưng phần cứng có thể đổi (volatile data)." },
+        en: { q: "2. Which declaration best models a read-only hardware status register (e.g. GPIOA->IDR)?", opts: ["uint32_t *p", "const uint32_t *p", "const volatile uint32_t * const p"], exp: "Fixed address (const p), code cannot write (const data), hardware can change it (volatile data)." }, ans: 2 },
+      { vi: { q: "3. Câu nào đúng về `volatile uint32_t g_cnt; g_cnt++;` khi dùng chung giữa Main và ISR?", opts: ["Hoàn toàn an toàn (atomic)", "KHÔNG atomic — vẫn có thể mất dữ liệu nếu ngắt xen giữa LDR và STR", "Chỉ an toàn trên STM32"], exp: "volatile chỉ ép đọc/ghi RAM chứ không gộp 3 lệnh LDR/ADD/STR thành 1 lệnh atomic." },
+        en: { q: "3. Which is true about `volatile uint32_t g_cnt; g_cnt++;` shared between Main and ISR?", opts: ["Fully atomic", "NOT atomic — updates can still be lost between LDR and STR", "Atomic only on STM32"], exp: "volatile prevents caching but does not make read-modify-write atomic." }, ans: 1 },
+      { vi: { q: "4. Từ khóa nào đặt chuỗi hằng hoặc bảng tra cứu vào Flash (.rodata) và cấm code vô tình sửa nó?", opts: ["volatile", "const", "register"], exp: "const vừa bảo vệ kiểu lúc biên dịch vừa giúp linker xếp vào .rodata." },
+        en: { q: "4. Which keyword places lookup tables in Flash (.rodata) and prevents accidental writes?", opts: ["volatile", "const", "register"], exp: "const enforces read-only contracts and enables .rodata Flash placement." }, ans: 1 },
+      { vi: { q: "5. Cách đo timeout 10 ms an toàn nhất trước hiện tượng tràn (wrap-around) của `volatile uint32_t g_tick_ms`?", opts: ["while (g_tick_ms < t0 + 10u) {}", "while ((uint32_t)(g_tick_ms - t0) < 10u) {}", "for (int i = 0; i < 10000; i++) {}"], exp: "Phép trừ modulo 2^32 không dấu luôn đúng kể cả khi g_tick_ms vừa quay vòng từ 0xFFFFFFFF về 0." },
+        en: { q: "5. What is the wrap-around-safe timeout check on `volatile uint32_t g_tick_ms`?", opts: ["while (g_tick_ms < t0 + 10u) {}", "while ((uint32_t)(g_tick_ms - t0) < 10u) {}", "for (int i = 0; i < 10000; i++) {}"], exp: "Unsigned modulo-2^32 subtraction stays exact across 0xFFFFFFFF -> 0 wrap-around." }, ans: 1 },
+      { vi: { q: "6. Biểu thức `const uint8_t *p` (đọc phải sang trái) có nghĩa là gì?", opts: ["p là con trỏ cố định, dữ liệu sửa được", "p đổi địa chỉ được, nhưng KHÔNG sửa được dữ liệu qua *p", "Cả hai đều khóa"], exp: "`const` nằm bên trái dấu `*` khóa dữ liệu `*p`; con trỏ `p` vẫn trỏ chỗ khác được." },
+        en: { q: "6. Reading right-to-left, what does `const uint8_t *p` mean?", opts: ["Fixed pointer, mutable data", "Mutable pointer, read-only data through *p", "Both locked"], exp: "`const` left of `*` locks `*p`; `p` itself can be reassigned." }, ans: 1 }
+    ];
+
+    function setAsm(k, v) {
+      asmOpt = v;
+      document.getElementById("opt-o0").classList.toggle("active", v === "o0");
+      document.getElementById("opt-o2").classList.toggle("active", v === "o2");
+      renderAsm();
+    }
+    function renderAsm() {
+      const vol = document.getElementById("asm-vol").checked;
+      const box = document.getElementById("asm-code");
+      const note = document.getElementById("asm-note");
+      const vi = window.embLang === "vi";
+      if (asmOpt === "o0") {
+        box.textContent = "wait_flag:\n.L2:\n    mov  eax, DWORD PTR g_flag[rip]  ; Doc lai tu RAM\n    test eax, eax\n    je   .L2                         ; Neu == 0 quay lai .L2\n    ret";
+        note.className = "callout c-info";
+        note.textContent = vi ? "Ở -O0 (Debug): dù có hay không có volatile, GCC đều đọc lại RAM — nên bug bị che giấu!" : "At -O0 (Debug): GCC always reloads from RAM — hiding the missing volatile bug!";
+      } else if (!vol) {
+        box.textContent = "wait_flag:                           ; -O2 KHONG co volatile!\n    mov  eax, DWORD PTR g_flag[rip]  ; Doc DUNG 1 LAN duy nhat!\n    test eax, eax\n    jne  .L_done\n.L_HANG:\n    jmp  .L_HANG                     ; <-- TREO VO TAN! Khong bao gio doc lai!\n.L_done:\n    ret";
+        note.className = "callout c-danger";
+        note.textContent = vi ? "🚨 BÙM! Ở -O2 không có volatile, vòng lặp sụp thành `jmp .L_HANG` — chip treo cứng mãi mãi dù ISR đã bật cờ = 1!" : "🚨 BOOM! At -O2 without volatile, the loop collapses to `jmp .L_HANG` — deadlocked forever even after the ISR sets the flag!";
+      } else {
+        box.textContent = "wait_flag:                           ; -O2 CO volatile!\n.L2:\n    mov  eax, DWORD PTR g_flag[rip]  ; EP doc lai RAM moi vong!\n    test eax, eax\n    je   .L2\n    ret";
+        note.className = "callout c-ok";
+        note.textContent = vi ? "✅ AN TOÀN! GCC vẫn tối ưu xung quanh nhưng BẮT BUỘC giữ lệnh đọc bộ nhớ mỗi vòng lặp." : "✅ SAFE! GCC still optimizes surrounding code while honoring every memory read.";
+      }
+    }
+
+    function renderQual() {
+      const dc = document.getElementById("q-d-const").checked;
+      const dv = document.getElementById("q-d-vol").checked;
+      const pc = document.getElementById("q-p-const").checked;
+      const decl = `${dc ? "const " : ""}${dv ? "volatile " : ""}uint32_t *${pc ? " const" : ""} p;`;
+      document.getElementById("qual-code").textContent = decl;
+      const vi = window.embLang === "vi";
+      const lines = [
+        `<strong>${vi ? "Sửa địa chỉ p = other_addr:" : "Reassign p = other_addr:"}</strong> ${pc ? (vi ? "❌ Bị cấm (const pointer)" : "❌ Forbidden") : (vi ? "✅ Cho phép" : "✅ Allowed")}`,
+        `<strong>${vi ? "Ghi dữ liệu *p = 10:" : "Write data *p = 10:"}</strong> ${dc ? (vi ? "❌ Bị cấm (const data)" : "❌ Forbidden") : (vi ? "✅ Cho phép" : "✅ Allowed")}`,
+        `<strong>${vi ? "Ép đọc/ghi RAM mỗi lần:" : "Force memory access every time:"}</strong> ${dv ? (vi ? "✅ Có (volatile)" : "✅ Yes (volatile)") : (vi ? "⚠️ Không — GCC có thể cache!" : "⚠️ No — GCC may cache!")}`,
+        `<strong>${vi ? "Ví dụ thực tế:" : "Real use-case:"}</strong> ${
+          dc && dv && pc ? "GPIOA->IDR / UART->SR (RO HW reg)" :
+          !dc && dv && pc ? "GPIOA->ODR / TIM2->CCR1 (RW HW reg)" :
+          dc && !dv && !pc ? (vi ? "Hàm đọc mảng const (vd crc8(const uint8_t *buf))" : "Read-only buffer param (e.g. crc8)") :
+          (vi ? "Con trỏ đa dụng trong driver C" : "General-purpose embedded pointer")
+        }`
+      ];
+      document.getElementById("qual-info").innerHTML = lines.map(l => `<div style="font-size:0.86rem;">${l}</div>`).join("");
+    }
+
+    function renderQuiz() {
+      const c = document.getElementById("quiz-container");
+      let score = 0;
+      c.innerHTML = QUIZ.map((item, qi) => {
+        const t = item[window.embLang];
+        const ch = quizAnswers[qi];
+        if (ch === item.ans) score++;
+        const opts = t.opts.map((o, oi) => {
+          let cls = "quiz-opt";
+          if (ch !== undefined) {
+            if (oi === item.ans) cls += " correct";
+            else if (oi === ch) cls += " wrong";
+          }
+          return `<button class="${cls}" ${ch!==undefined?"disabled":""} onclick="answerQuiz(${qi},${oi})">${o}</button>`;
+        }).join("");
+        return `<div class="quiz-item"><div class="quiz-q">${t.q}</div><div class="quiz-opts">${opts}</div>${ch!==undefined?`<div class="quiz-exp">${t.exp}</div>`:""}</div>`;
+      }).join("");
+      document.getElementById("quiz-score").textContent = `${score} / ${QUIZ.length}`;
+    }
+    function answerQuiz(qi, oi) { quizAnswers[qi] = oi; renderQuiz(); }
+    function resetQuiz() { Object.keys(quizAnswers).forEach(k => delete quizAnswers[k]); renderQuiz(); }
+
+    window.onLangChange = function () { renderAsm(); renderQual(); renderQuiz(); };
+    initCommon();
+    renderAsm();
+    renderQual();
+    renderQuiz();
+  </script>
+</body>
+</html>

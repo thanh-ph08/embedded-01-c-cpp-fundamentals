@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 02: Pointers &amp; Bitwise Operations | thanh-ph08</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a class="btn" href="./index.html"><span class="lang-vi">← Chương 01</span><span class="lang-en">← Chapter 01</span></a>
+        <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/">Hub</a>
+        <strong style="font-size:0.9rem;"><span class="lang-vi">Bài 02: Con trỏ &amp; Thao tác bit</span><span class="lang-en">Lesson 02: Pointers &amp; Bitwise Ops</span></strong>
+      </div>
+      <div class="nav-right">
+        <div class="lang-toggle">
+          <button id="btn-vi" class="active" onclick="setLang('vi')">VI</button>
+          <button id="btn-en" onclick="setLang('en')">EN</button>
+        </div>
+        <button class="btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
+        <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-heading"><span class="lang-vi">Mục lục cây (Lớn → Nhỏ)</span><span class="lang-en">Contents (Big → Detail)</span></div>
+      <ul class="toc-list" id="toc-list">
+        <li><a href="#sec-0"><span class="lang-vi">0. Bức tranh lớn (MMIO)</span><span class="lang-en">0. Big Picture (MMIO)</span></a></li>
+        <li>
+          <a href="#sec-1"><span class="lang-vi">1. Con trỏ trong Nhúng</span><span class="lang-en">1. Embedded Pointers</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-1-1"><span class="lang-vi">1.1 Struct Overlay thanh ghi</span><span class="lang-en">1.1 Register Struct Overlay</span></a></li>
+            <li><a href="#sub-1-2"><span class="lang-vi">1.2 Struct Padding &amp; Alignment</span><span class="lang-en">1.2 Struct Padding</span></a></li>
+            <li><a href="#sub-1-3"><span class="lang-vi">1.3 Function Pointer &amp; Callback</span><span class="lang-en">1.3 Function Pointers</span></a></li>
+          </ul>
+        </li>
+        <li>
+          <a href="#sec-2"><span class="lang-vi">2. Thao tác Bit &amp; Endian</span><span class="lang-en">2. Bit Ops &amp; Endianness</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-2-1"><span class="lang-vi">2.1 Bitmask &amp; RMW</span><span class="lang-en">2.1 Bitmasks &amp; RMW</span></a></li>
+            <li><a href="#sub-2-2"><span class="lang-vi">2.2 BSRR Atomic vs ODR</span><span class="lang-en">2.2 Atomic BSRR vs ODR</span></a></li>
+            <li><a href="#sub-2-3"><span class="lang-vi">2.3 Big vs Little Endian</span><span class="lang-en">2.3 Big vs Little Endian</span></a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-3"><span class="lang-vi">3. 4 Bẫy: Bad vs Good</span><span class="lang-en">3. 4 Traps: Bad vs Good</span></a></li>
+        <li><a href="#sec-4"><span class="lang-vi">4. Thực hành Lab 02</span><span class="lang-en">4. Hands-on Lab 02</span></a></li>
+        <li><a href="#sec-5"><span class="lang-vi">5. Quiz (6 câu)</span><span class="lang-en">5. Scenario Quiz (6Q)</span></a></li>
+        <li><a href="#sec-6"><span class="lang-vi">6. Mini-Project 02</span><span class="lang-en">6. Mini-Project 02</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <span class="eyebrow"><span class="lang-vi">CHƯƠNG 01 · BÀI 02 · INTERACTIVE TEXTBOOK</span><span class="lang-en">CHAPTER 01 · LESSON 02 · INTERACTIVE TEXTBOOK</span></span>
+        <h1><span class="lang-vi">Quản lý con trỏ và thao tác bit</span><span class="lang-en">Pointer Management &amp; Bitwise Operations</span></h1>
+        <p>
+          <span class="lang-vi">Trên vi điều khiển, mọi chân LED, PWM, UART, SPI đều được điều khiển bằng cách <strong>dùng con trỏ trỏ tới đúng địa chỉ phần cứng</strong> và <strong>lật từng bit riêng lẻ</strong> mà không làm hỏng các bit bên cạnh.</span>
+          <span class="lang-en">On a microcontroller, every LED, PWM, UART, and SPI pin is controlled by <strong>pointing to hardware addresses</strong> and <strong>flipping individual bits</strong> without clobbering neighbors.</span>
+        </p>
+        <div class="hero-meta">
+          <span class="meta-pill">MMIO: 0x40020000 (GPIOA)</span>
+          <span class="meta-pill">Struct Padding / Alignment</span>
+          <span class="meta-pill">RM0383 BSRR &amp; IMU Big-Endian</span>
+        </div>
+      </section>
+
+      <!-- 0. BIG PICTURE -->
+      <section class="chapter" id="sec-0">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">0</span><h2><span class="lang-vi">Bức tranh lớn: Vì sao ghi vào 1 địa chỉ lại làm đèn LED sáng?</span><span class="lang-en">Big Picture: Why Writing an Address Turns On an LED</span></h2></div></div>
+        <p class="sec-lead">
+          <span class="lang-vi">Kỹ thuật đó gọi là <strong>Memory-Mapped I/O (MMIO)</strong>: nhà sản xuất chip nối các thanh ghi phần cứng thẳng vào không gian địa chỉ 32-bit của CPU. Khi bạn viết <code>*(uint32_t *)0x40020014 |= (1u &lt;&lt; 5);</code> trên STM32F411, CPU xuất tín hiệu điện áp ra chân <strong>PA5</strong>!</span>
+          <span class="lang-en">That technique is <strong>Memory-Mapped I/O (MMIO)</strong>: silicon vendors map hardware peripheral registers directly into the CPU's 32-bit address space. Writing <code>*(uint32_t *)0x40020014 |= (1u &lt;&lt; 5);</code> on STM32F411 physically drives pin <strong>PA5</strong> high!</span>
+        </p>
+        <div class="cards-2">
+          <div class="mini-card"><h4><span class="lang-vi">1. Viết Driver Bare-metal (Chương 02)</span><span class="lang-en">1. Bare-metal Drivers (Chapter 02)</span></h4><p><span class="lang-vi">Đọc Reference Manual → ép con trỏ struct <code>GPIO_TypeDef*</code> lên địa chỉ base → cấu hình từng bit <code>MODER</code>, <code>AFR</code>, <code>TIMx_CR1</code>.</span><span class="lang-en">Read Reference Manual → overlay <code>GPIO_TypeDef*</code> onto base address → configure bits in <code>MODER</code>, <code>AFR</code>, <code>TIMx_CR1</code>.</span></p></div>
+          <div class="mini-card"><h4><span class="lang-vi">2. Giải mã gói cảm biến IMU / CAN / UART</span><span class="lang-en">2. IMU / CAN / UART Frame Decoding</span></h4><p><span class="lang-vi">Ghép 2 byte Big-Endian thành <code>int16_t</code> gia tốc, tính CRC-8 bằng dịch bit và XOR, tối ưu struct telemetry gửi qua sóng.</span><span class="lang-en">Combine Big-Endian bytes into signed <code>int16_t</code> accel values, compute CRC-8 via shifts &amp; XOR, pack telemetry frames.</span></p></div>
+          <div class="mini-card"><h4><span class="lang-vi">3. Callback &amp; Interrupt (ISR)</span><span class="lang-en">3. Callbacks &amp; Interrupts (ISRs)</span></h4><p><span class="lang-vi">Function Pointer tạo bảng Vector Table, hàm callback khi DMA truyền xong và bảng lệnh CLI không cần chuỗi <code>if/else</code> dài.</span><span class="lang-en">Function pointers drive the Vector Table, DMA completion callbacks, and O(1) CLI command dispatch tables.</span></p></div>
+          <div class="mini-card"><h4><span class="lang-vi">4. Tiết kiệm RAM &amp; tránh HardFault</span><span class="lang-en">4. Save RAM &amp; Avoid HardFaults</span></h4><p><span class="lang-vi">Hiểu struct padding giúp giảm 25–35% dung lượng mảng cảm biến và tránh lỗi truy cập lệch địa chỉ (unaligned access).</span><span class="lang-en">Understanding struct padding trims 25–35% off telemetry arrays and avoids unaligned access faults.</span></p></div>
+        </div>
+      </section>
+
+      <!-- 1. POINTERS -->
+      <section class="chapter" id="sec-1">
+        <div class="sec-head">
+          <div class="sec-head-left"><span class="sec-tag">1</span><h2><span class="lang-vi">Phần lớn 1: Con trỏ trong lập trình nhúng</span><span class="lang-en">Part 1: Pointers in Embedded Systems</span></h2></div>
+          <div class="ctrl-row">
+            <button class="btn" onclick="toggleAllDetails('.p1-det', true)"><span class="lang-vi">Mở tất cả</span><span class="lang-en">Expand all</span></button>
+            <button class="btn" onclick="toggleAllDetails('.p1-det', false)"><span class="lang-vi">Thu gọn</span><span class="lang-en">Collapse all</span></button>
+          </div>
+        </div>
+
+        <details class="deep p1-det" id="sub-1-1" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">1.1</span> <span class="lang-vi">Ép kiểu địa chỉ &amp; Struct Overlay cho thanh ghi</span><span class="lang-en">Address Casting &amp; Register Struct Overlay</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Xếp các trường <code>volatile uint32_t</code> trong một <code>struct</code> khớp đúng offset từng thanh ghi trong Reference Manual.</span><span class="lang-en">Laying out <code>volatile uint32_t</code> fields inside a <code>struct</code> matching exact RM register offsets.</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Mọi file CMSIS (<code>stm32f411xe.h</code>), driver Bare-metal cho GPIO, Timer, SPI, UART.</span><span class="lang-en">All CMSIS headers (<code>stm32f411xe.h</code>) and bare-metal GPIO, Timer, SPI, UART drivers.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Làm gì</span><span class="lang-en">Role</span></strong><span class="lang-vi">Biến con số vô hồn <code>0x40020014</code> thành cú pháp rõ ràng, ít lỗi: <code>GPIOA-&gt;ODR</code>.</span><span class="lang-en">Turns raw hex <code>0x40020014</code> into readable, type-checked <code>GPIOA-&gt;ODR</code>.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Lưu ý</span><span class="lang-en">Watch out</span></strong><span class="lang-vi">Luôn thêm <code>volatile</code> (Bài 03) và dùng <code>uint32_t</code> cố định kích thước — tuyệt đối không dùng <code>int</code> mơ hồ!</span><span class="lang-en">Always use <code>volatile</code> (Lesson 03) and fixed-width <code>uint32_t</code> — never ambiguous <code>int</code>!</span></div>
+            </div>
+            <pre class="code-box"><code>typedef struct {
+    volatile uint32_t MODER;   /* offset 0x00 */
+    volatile uint32_t OTYPER;  /* offset 0x04 */
+    volatile uint32_t OSPEEDR; /* offset 0x08 */
+    volatile uint32_t PUPDR;   /* offset 0x0C */
+    volatile uint32_t IDR;     /* offset 0x10 */
+    volatile uint32_t ODR;     /* offset 0x14 */
+    volatile uint32_t BSRR;    /* offset 0x18 */
+} GPIO_TypeDef;
+
+#define GPIOA ((GPIO_TypeDef *)0x40020000UL)</code></pre>
+          </div>
+        </details>
+
+        <details class="deep p1-det" id="sub-1-2" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--purple-soft);color:var(--purple);">1.2</span> <span class="lang-vi">Struct Padding &amp; Alignment (Mô phỏng trực quan)</span><span class="lang-en">Struct Padding &amp; Alignment (Visual Explorer)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi"><strong>Xài ở đâu?</strong> Khi lưu hàng trăm frame telemetry trong <code>.bss</code> hoặc gửi struct nhị phân qua UART/SPI/CAN. CPU 32-bit muốn <code>uint32_t</code> nằm ở địa chỉ chia hết cho 4 nên compiler tự chèn byte rác (<strong>padding</strong>)!</span><span class="lang-en"><strong>Where used?</strong> Storing hundreds of telemetry frames in <code>.bss</code> or sending binary frames over UART/SPI/CAN. 32-bit CPUs align <code>uint32_t</code> to 4-byte boundaries by inserting hidden <strong>padding</strong> bytes!</span></p>
+            <div class="ctrl-row" style="margin:8px 0;">
+              <button class="pill-btn active" id="pad-bad" onclick="setPadMode('bad')"><span class="lang-vi">Sắp xếp xấu (12 B — phí 6 B!)</span><span class="lang-en">Unoptimized (12 B — 6 B wasted!)</span></button>
+              <button class="pill-btn" id="pad-good" onclick="setPadMode('good')"><span class="lang-vi">Sắp xếp lớn → nhỏ (8 B — tối ưu)</span><span class="lang-en">Largest-first (8 B — optimal)</span></button>
+              <button class="pill-btn" id="pad-pack" onclick="setPadMode('pack')"><code>__attribute__((packed))</code> (6 B)</button>
+            </div>
+            <div class="byte-row" id="pad-bytes"></div>
+            <div class="callout c-info" id="pad-note"></div>
+          </div>
+        </details>
+
+        <details class="deep p1-det" id="sub-1-3">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">1.3</span> <span class="lang-vi">Function Pointer (Callback &amp; Command Dispatch)</span><span class="lang-en">Function Pointers (Callbacks &amp; Dispatch Tables)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <div class="axis-grid">
+              <div class="axis-card ax-what"><strong><span class="lang-vi">Bản chất</span><span class="lang-en">What</span></strong><span class="lang-vi">Biến giữ địa chỉ một hàm trong phân vùng <code>.text</code> để gọi gián tiếp lúc chạy.</span><span class="lang-en">A variable holding the <code>.text</code> address of a function for indirect runtime calls.</span></div>
+              <div class="axis-card ax-where"><strong><span class="lang-vi">Xài ở đâu</span><span class="lang-en">Where</span></strong><span class="lang-vi">Vector Table, callback khi DMA/UART xong, state machine (FSM), bảng lệnh CLI/CAN.</span><span class="lang-en">Vector Table, DMA/UART callbacks, finite state machines (FSM), CLI/CAN command tables.</span></div>
+              <div class="axis-card ax-do"><strong><span class="lang-vi">Làm gì</span><span class="lang-en">Role</span></strong><span class="lang-vi">Tách rời driver phần cứng khỏi logic ứng dụng (loose coupling), gọi hàm O(1) qua bảng <code>const</code> trên Flash.</span><span class="lang-en">Decouples hardware drivers from app logic and enables O(1) dispatch via <code>const</code> Flash tables.</span></div>
+              <div class="axis-card ax-when"><strong><span class="lang-vi">Khi nào cảnh giác</span><span class="lang-en">Watch out</span></strong><span class="lang-vi">Luôn kiểm tra <code>if (cb != NULL) cb();</code> — gọi con trỏ hàm <code>NULL</code> trên Cortex-M = HardFault ngay tức khắc!</span><span class="lang-en">Always guard <code>if (cb != NULL) cb();</code> — calling a <code>NULL</code> function pointer causes an instant HardFault!</span></div>
+            </div>
+            <pre class="code-box"><code>typedef void (*CmdHandler_t)(uint32_t arg);
+static const CmdHandler_t g_cmds[] = { cmd_led, cmd_motor, cmd_reset };
+
+if (id &lt; 3u &amp;&amp; g_cmds[id] != NULL) {
+    g_cmds[id](arg);  /* O(1) dispatch — lives in .rodata! */
+}</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <!-- 2. BITWISE OPS -->
+      <section class="chapter" id="sec-2">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">2</span><h2><span class="lang-vi">Phần lớn 2: Thao tác Bit, BSRR Atomic &amp; Endianness</span><span class="lang-en">Part 2: Bitwise Ops, Atomic BSRR &amp; Endianness</span></h2></div></div>
+
+        <details class="deep" id="sub-2-1" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">2.1</span> <span class="lang-vi">Trình mô phỏng thanh ghi 32-bit <code>GPIOA-&gt;MODER</code> (Click bit trực tiếp!)</span><span class="lang-en">Interactive 32-Bit <code>GPIOA-&gt;MODER</code> Register Visualizer</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi">Trên STM32F411 (RM0383), mỗi chân chiếm <strong>2 bit</strong> trong <code>MODER</code> (<code>00</code>=Input, <code>01</code>=Output, <code>10</code>=AF, <code>11</code>=Analog). Để đổi 1 chân mà không đụng 15 chân kia, bắt buộc dùng <strong>Read-Modify-Write (RMW)</strong>: xóa đúng 2 bit bằng <code>&amp;= ~(...)</code> rồi ghi mới bằng <code>|= (...)</code>.</span><span class="lang-en">On STM32F411 (RM0383), each pin uses <strong>2 bits</strong> in <code>MODER</code> (<code>00</code>=Input, <code>01</code>=Output, <code>10</code>=AF, <code>11</code>=Analog). Always use <strong>Read-Modify-Write (RMW)</strong>: clear those 2 bits with <code>&amp;= ~(...)</code> then OR the new value with <code>|= (...)</code>.</span></p>
+            <div class="ctrl-row" style="margin:8px 0;">
+              <label style="font-size:0.84rem;font-weight:600;">Pin:
+                <select id="gpio-pin" onchange="highlightPin()" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-family:var(--mono);"></select>
+              </label>
+              <button class="pill-btn" onclick="applyGpioMode(0)">00 Input</button>
+              <button class="pill-btn" onclick="applyGpioMode(1)">01 Output</button>
+              <button class="pill-btn" onclick="applyGpioMode(2)">10 AF</button>
+              <button class="pill-btn" onclick="applyGpioMode(3)">11 Analog</button>
+              <button class="btn" onclick="resetGpio()">Reset</button>
+            </div>
+            <div class="bit-grid" id="bit-grid"></div>
+            <div class="metric-row" style="margin-top:8px;">
+              <div class="metric"><div class="metric-k">HEX</div><div class="metric-v" id="reg-hex">0x00000000</div></div>
+              <div class="metric"><div class="metric-k"><span class="lang-vi">Bit đang chọn</span><span class="lang-en">Selected bits</span></div><div class="metric-v" id="reg-bits">[11:10]</div></div>
+              <div class="metric"><div class="metric-k"><span class="lang-vi">Giá trị Pin</span><span class="lang-en">Pin mode</span></div><div class="metric-v" id="reg-mode">00</div></div>
+            </div>
+            <pre class="code-box" id="reg-code"></pre>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-2-2">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">2.2</span> <span class="lang-vi">Tại sao phải ghi chân bằng <code>BSRR</code> thay vì <code>ODR</code>? (Atomic!)</span><span class="lang-en">Why Write Pins via <code>BSRR</code> Instead of <code>ODR</code>? (Atomic!)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi">Lệnh <code>GPIOA-&gt;ODR |= (1u &lt;&lt; 5);</code> thực chất gồm <strong>3 bước</strong>: Đọc → Sửa → Ghi lại. Nếu một ngắt (ISR) xen vào giữa lúc đang đọc và ghi lại để đổi chân PA6, CPU quay về sẽ <strong>ghi đè mất thay đổi của ISR</strong> (Race Condition!).</span><span class="lang-en"><code>GPIOA-&gt;ODR |= (1u &lt;&lt; 5);</code> compiles to <strong>3 steps</strong>: Read → Modify → Write. If an ISR fires mid-sequence to change PA6, returning from the ISR <strong>overwrites and loses that change</strong>!</span></p>
+            <p><span class="lang-vi">Thanh ghi <code>BSRR</code> giải quyết triệt để trong <strong>1 lệnh ghi duy nhất (atomic)</strong>: ghi <code>1</code> vào bit <code>0..15</code> để SET (lên 1), ghi <code>1</code> vào bit <code>16..31</code> để RESET (về 0). Các bit ghi <code>0</code> không bị ảnh hưởng!</span><span class="lang-en"><code>BSRR</code> solves this in a <strong>single atomic write</strong>: writing <code>1</code> to bits <code>0..15</code> SETs the pin; writing <code>1</code> to bits <code>16..31</code> RESETs it. Zero bits are ignored!</span></p>
+            <pre class="code-box"><code>GPIOA-&gt;BSRR = (1u &lt;&lt; 5);          /* Atomic SET PA5 = HIGH */
+GPIOA-&gt;BSRR = (1u &lt;&lt; (5u + 16u)); /* Atomic RESET PA5 = LOW */</code></pre>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-2-3">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--amber-soft);color:var(--amber);">2.3</span> <span class="lang-vi">Big-Endian vs Little-Endian khi đọc cảm biến IMU</span><span class="lang-en">Big-Endian vs Little-Endian Sensor Decoding</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi">ARM Cortex-M4 (STM32) và ESP32 dùng <strong>Little-Endian</strong> (byte thấp đứng trước), nhưng rất nhiều cảm biến I2C/SPI như <strong>MPU6050</strong> trả dữ liệu dạng <strong>Big-Endian</strong> (byte cao đứng trước). Cách giải mã an toàn tuyệt đối (không phụ thuộc kiến trúc CPU, không dính lỗi alignment):</span><span class="lang-en">STM32 and ESP32 are <strong>Little-Endian</strong>, yet many I2C/SPI sensors (like <strong>MPU6050</strong>) transmit <strong>Big-Endian</strong> (MSB first). The portable, alignment-safe decode pattern is:</span></p>
+            <pre class="code-box"><code>/* Ghép 2 byte [MSB, LSB] -> uint16_t rồi ép sang int16_t (bù 2) */
+uint16_t raw = ((uint16_t)buf[0] &lt;&lt; 8) | (uint16_t)buf[1];
+int16_t accel_x = (int16_t)raw;  /* Ví dụ {0xFC, 0x18} -> -1000 */</code></pre>
+          </div>
+        </details>
+      </section>
+
+      <!-- 3. 4 TRAPS -->
+      <section class="chapter" id="sec-3">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">3</span><h2><span class="lang-vi">Phần lớn 3: 4 Bẫy con trỏ &amp; bit (Bad Code vs Good Code)</span><span class="lang-en">Part 3: 4 Pointer &amp; Bit Traps (Bad vs Good)</span></h2></div></div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 1: Ghi đè cả thanh ghi bằng <code>=</code> thay vì RMW</span><span class="lang-en">Trap 1: Overwriting the whole register with <code>=</code></span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (clobbers all other pins!)</div><pre class="code-box"><code>GPIOA-&gt;MODER = (1u &lt;&lt; 10);</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (clears only PA5 bits [11:10])</div><pre class="code-box"><code>GPIOA-&gt;MODER &amp;= ~(0x3u &lt;&lt; 10);
+GPIOA-&gt;MODER |=  (0x1u &lt;&lt; 10);</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 2: Dịch bit số có dấu <code>1 &lt;&lt; 31</code> (Undefined Behavior!)</span><span class="lang-en">Trap 2: Shifting signed <code>1 &lt;&lt; 31</code> (UB!)</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (signed overflow = UB)</div><pre class="code-box"><code>uint32_t mask = (1 &lt;&lt; 31);</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (always suffix 'u')</div><pre class="code-box"><code>uint32_t mask = (1u &lt;&lt; 31);</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 3: Ép kiểu con trỏ buffer mạng sang <code>int16_t*</code></span><span class="lang-en">Trap 3: Casting raw byte buffer to <code>int16_t*</code></span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (wrong endian + unaligned risk)</div><pre class="code-box"><code>int16_t ax = *(int16_t *)&amp;buf[1];</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (portable shift + OR)</div><pre class="code-box"><code>int16_t ax = (int16_t)(((uint16_t)buf[1] &lt;&lt; 8) | buf[2]);</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 4: Dùng <code>ODR |=</code> khi cả Main lẫn ISR cùng đổi GPIO</span><span class="lang-en">Trap 4: Non-atomic <code>ODR |=</code> shared with an ISR</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (RMW race condition)</div><pre class="code-box"><code>GPIOA-&gt;ODR |= (1u &lt;&lt; 5);</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (1-cycle atomic write)</div><pre class="code-box"><code>GPIOA-&gt;BSRR = (1u &lt;&lt; 5);</code></pre></div>
+        </div>
+      </section>
+
+      <!-- 4. LAB 02 -->
+      <section class="chapter" id="sec-4">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">4 · LAB 02</span><h2><span class="lang-vi">Thực hành Lab 02 trên PC</span><span class="lang-en">Hands-on Lab 02 on PC</span></h2></div></div>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('lab2-cmd', this)">Copy</button>
+          <pre class="code-box" id="lab2-cmd">cd lab/02_pointers_bitops
+gcc -std=c11 -Wall -Wextra -O0 bitops_lab.c -o bitops_lab.exe
+.\bitops_lab.exe</pre>
+        </div>
+        <div style="margin-top:12px;">
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/02_pointers_bitops" target="_blank" rel="noopener"><span class="lang-vi">Mở Lab 02 trên GitHub ↗</span><span class="lang-en">Open Lab 02 on GitHub ↗</span></a>
+        </div>
+      </section>
+
+      <!-- 5. QUIZ -->
+      <section class="chapter" id="sec-5">
+        <div class="sec-head">
+          <div class="sec-head-left"><span class="sec-tag">5 · QUIZ</span><h2><span class="lang-vi">Kiểm tra tình huống thực tế (6 câu)</span><span class="lang-en">Scenario Quiz (6 Questions)</span></h2></div>
+          <span id="quiz-score" class="seg-tag" style="background:var(--accent-soft);color:var(--accent);font-size:0.82rem;padding:4px 10px;">0 / 6</span>
+        </div>
+        <div id="quiz-container"></div>
+        <button class="btn" onclick="resetQuiz()"><span class="lang-vi">Làm lại Quiz</span><span class="lang-en">Reset Quiz</span></button>
+      </section>
+
+      <!-- 6. MINI-PROJECT 02 -->
+      <section class="chapter" id="sec-6">
+        <div class="sec-head">
+          <div class="sec-head-left"><span class="sec-tag" style="background:var(--purple-soft);color:var(--purple);">6 · MINI-PROJECT 02</span><h2><span class="lang-vi">STM32F411 GPIO Register Driver &amp; IMU Frame Parser (Dự án thực tế)</span><span class="lang-en">STM32F411 GPIO Register Driver &amp; IMU Frame Parser (Real Project)</span></h2></div>
+        </div>
+        <p class="sec-lead">
+          <span class="lang-vi">Tự viết 2 module dùng thẳng được trên STM32 thật ở Chương 02: <code>src/stm32f411_gpio.c</code> (RMW <code>MODER</code>/<code>AFR</code> + atomic <code>BSRR</code>) và <code>src/imu_frame.c</code> (giải mã burst 14 byte Big-Endian + CRC-8).</span>
+          <span class="lang-en">Build two production-reusable modules ready for real STM32 hardware in Chapter 02: <code>src/stm32f411_gpio.c</code> (RMW <code>MODER</code>/<code>AFR</code> + atomic <code>BSRR</code>) and <code>src/imu_frame.c</code> (14-byte Big-Endian burst decoder + CRC-8).</span>
+        </p>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('mp2-cmd', this)">Copy</button>
+          <pre class="code-box" id="mp2-cmd">cd mini-project/02_stm32_gpio_and_imu_parser
+gcc -std=c11 -Wall -Wextra -Werror -Iinclude src/stm32f411_gpio.c src/imu_frame.c tests/test_mp02.c -o test_mp02.exe
+.\test_mp02.exe</pre>
+        </div>
+        <div class="lesson-nav">
+          <a class="btn" href="./01-memory-model.html"><span class="lang-vi">← Bài 01: Bộ nhớ</span><span class="lang-en">← Lesson 01: Memory</span></a>
+          <a class="btn btn-primary" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/02_stm32_gpio_and_imu_parser" target="_blank" rel="noopener"><span class="lang-vi">Mở Mini-Project 02 ↗</span><span class="lang-en">Open Mini-Project 02 ↗</span></a>
+          <a class="btn" href="./03-volatile-const.html"><span class="lang-vi">Bài 03: volatile &amp; const →</span><span class="lang-en">Lesson 03: volatile &amp; const →</span></a>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Góc tài liệu chính hãng</span><span class="lang-en">Official References</span></h3>
+        <div class="ref-grid">
+          <a class="ref-card" href="https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener"><div><strong>STM32F411 RM0383</strong><small>Section 8.4: GPIO Registers (MODER/BSRR/AFR)</small></div><span>PDF ↗</span></a>
+          <a class="ref-card" href="https://developer.arm.com/docs/dui0553/b" target="_blank" rel="noopener"><div><strong>ARM Cortex-M4 DUI0553</strong><small>Data alignment &amp; Endianness</small></div><span>Docs ↗</span></a>
+        </div>
+      </section>
+
+      <footer>
+        <span><span class="lang-vi">Học xong → tự ghi chép vào Obsidian: <code>Quản lý con trỏ và thao tác bit.md</code></span><span class="lang-en">Done? → write your own notes in Obsidian: <code>Quản lý con trỏ và thao tác bit.md</code></span></span>
+        <span style="font-family:var(--mono);">thanh-ph08 · VI ⇄ EN</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="./common.js"></script>
+  <script>
+    let regVal = (1 << 10) | (2 << 18); // Default: PA5 Output, PA9 AF
+    let padMode = "bad";
+    const quizAnswers = {};
+
+    const PAD_MODES = {
+      bad: {
+        cells: [
+          ["byte-a","id"], ["byte-pad","PAD"], ["byte-pad","PAD"], ["byte-pad","PAD"],
+          ["byte-b","tick0"], ["byte-b","tick1"], ["byte-b","tick2"], ["byte-b","tick3"],
+          ["byte-c","flg"], ["byte-pad","PAD"], ["byte-pad","PAD"], ["byte-pad","PAD"]
+        ],
+        vi: "sizeof = <strong>12 byte</strong> (6 byte dữ liệu thật + <strong>6 byte rác padding</strong> = lãng phí 50% RAM!).",
+        en: "sizeof = <strong>12 bytes</strong> (6 real bytes + <strong>6 wasted padding bytes</strong> = 50% RAM lost!)."
+      },
+      good: {
+        cells: [
+          ["byte-b","tick0"], ["byte-b","tick1"], ["byte-b","tick2"], ["byte-b","tick3"],
+          ["byte-a","id"], ["byte-c","flg"], ["byte-pad","PAD"], ["byte-pad","PAD"]
+        ],
+        vi: "sizeof = <strong>8 byte</strong> (tiết kiệm 33% RAM so với bản xấu, vẫn giữ <strong>tốc độ đọc 1 chu kỳ</strong> chuẩn alignment!).",
+        en: "sizeof = <strong>8 bytes</strong> (saves 33% RAM while keeping <strong>fast aligned 1-cycle CPU access</strong>!)."
+      },
+      pack: {
+        cells: [
+          ["byte-b","tick0"], ["byte-b","tick1"], ["byte-b","tick2"], ["byte-b","tick3"],
+          ["byte-a","id"], ["byte-c","flg"]
+        ],
+        vi: "sizeof = <strong>6 byte</strong> (0 padding — <em>chỉ dùng</em> khi đóng khung truyền UART/SPI/CAN, có thể đọc chậm hơn hoặc cần cẩn thận unaligned pointer).",
+        en: "sizeof = <strong>6 bytes</strong> (0 padding — use <em>only</em> for wire protocols like UART/SPI/CAN; beware unaligned access!)."
+      }
+    };
+
+    const QUIZ = [
+      { vi: { q: "1. Muốn đặt chân PA5 thành Output (01) trong GPIOA->MODER mà không hỏng các chân khác, dùng code nào?", opts: ["GPIOA->MODER = (1u << 10);", "GPIOA->MODER &= ~(3u << 10); GPIOA->MODER |= (1u << 10);", "GPIOA->MODER |= (1u << 5);"], exp: "Mỗi pin chiếm 2 bit nên PA5 nằm ở [11:10]. Phải xóa 2 bit bằng mặt nạ 3u rồi OR 1u." },
+        en: { q: "1. Which sets PA5 to Output (01) in GPIOA->MODER without clobbering other pins?", opts: ["GPIOA->MODER = (1u << 10);", "GPIOA->MODER &= ~(3u << 10); GPIOA->MODER |= (1u << 10);", "GPIOA->MODER |= (1u << 5);"], exp: "Each pin uses 2 bits, so PA5 is at [11:10]. Clear with ~(3u << 10) then OR (1u << 10)." }, ans: 1 },
+      { vi: { q: "2. Vì sao ghi chân qua BSRR an toàn hơn ODR khi Main và ISR cùng điều khiển chung một Port GPIO?", opts: ["Vì BSRR chạy bằng DMA", "Vì BSRR chỉ cần 1 lệnh ghi duy nhất (atomic), không bị chen ngang giữa Read-Modify-Write", "Vì BSRR dùng ít Flash hơn"], exp: "Ghi 1 vào bit [0..15] để SET và [16..31] để RESET là thao tác atomic 1 chu kỳ." },
+        en: { q: "2. Why is BSRR safer than ODR when both Main and an ISR toggle pins on the same port?", opts: ["BSRR uses DMA", "BSRR is a single atomic write with no RMW race window", "BSRR uses less Flash"], exp: "Writing 1 to [0..15] sets and [16..31] resets atomically in one instruction." }, ans: 1 },
+      { vi: { q: "3. Sắp xếp struct `{ uint8_t a; uint32_t b; uint8_t c; }` có kích thước bao nhiêu trên Cortex-M4 (không packed)?", opts: ["6 byte", "8 byte", "12 byte"], exp: "3 byte pad sau a + 3 byte pad sau c = 12 byte. Xếp lại `b, a, c` giảm còn 8 byte." },
+        en: { q: "3. What is sizeof(`{ uint8_t a; uint32_t b; uint8_t c; }`) on Cortex-M4 (unpacked)?", opts: ["6 bytes", "8 bytes", "12 bytes"], exp: "3 pad bytes after a + 3 pad bytes after c = 12 bytes. Reordering to `b, a, c` gives 8 bytes." }, ans: 2 },
+      { vi: { q: "4. Cảm biến MPU6050 gửi 2 byte gia tốc Big-Endian `{ 0xFC, 0x18 }`. Kết quả `int16_t` đúng là gì?", opts: ["+64536", "+6396", "-1000"], exp: "0xFC18 ở bù 2 16-bit chính là -1000." },
+        en: { q: "4. MPU6050 returns Big-Endian bytes `{ 0xFC, 0x18 }`. What signed `int16_t` value is that?", opts: ["+64536", "+6396", "-1000"], exp: "0xFC18 interpreted as 16-bit two's complement is -1000." }, ans: 2 },
+      { vi: { q: "5. Vì sao luôn viết `1u << 31` thay vì `1 << 31` trong C nhúng?", opts: ["Để chạy nhanh gấp đôi", "`1` là int có dấu 32-bit; dịch sang bit dấu gây Undefined Behavior", "Không có sự khác biệt"], exp: "Hậu tố `u` đảm bảo toán hạng là unsigned 32-bit hợp lệ." },
+        en: { q: "5. Why always write `1u << 31` instead of `1 << 31` in embedded C?", opts: ["Twice as fast", "`1` is signed 32-bit int; shifting into the sign bit is Undefined Behavior", "No difference"], exp: "The `u` suffix guarantees a well-defined unsigned shift." }, ans: 1 },
+      { vi: { q: "6. Khi nào dùng `GPIOA->AFR[1]` thay vì `GPIOA->AFR[0]` trên STM32F411?", opts: ["Với pin 0..7", "Với pin 8..15 (mỗi pin 4 bit)", "Chỉ dùng cho chế độ Analog"], exp: "AFR[0] (AFRL) giữ pin 0..7; AFR[1] (AFRH) giữ pin 8..15." },
+        en: { q: "6. When do you use `GPIOA->AFR[1]` instead of `GPIOA->AFR[0]` on STM32F411?", opts: ["For pins 0..7", "For pins 8..15 (4 bits each)", "Analog mode only"], exp: "AFR[0] (AFRL) maps pins 0..7; AFR[1] (AFRH) maps pins 8..15." }, ans: 1 }
+    ];
+
+    function setPadMode(m) {
+      padMode = m;
+      ["bad","good","pack"].forEach(k => document.getElementById("pad-"+k).classList.toggle("active", k === m));
+      const d = PAD_MODES[m];
+      document.getElementById("pad-bytes").innerHTML = d.cells.map(([cls, lbl], i) =>
+        `<div class="byte-cell ${cls}"><span style="font-size:0.6rem;opacity:0.7;">+${i}</span><strong>${lbl}</strong></div>`
+      ).join("");
+      document.getElementById("pad-note").innerHTML = d[window.embLang];
+    }
+
+    function initPinSelect() {
+      const sel = document.getElementById("gpio-pin");
+      for (let i = 0; i < 16; i++) {
+        const opt = document.createElement("option");
+        opt.value = i; opt.textContent = `PA${i}`;
+        if (i === 5) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    function renderBits() {
+      const pin = parseInt(document.getElementById("gpio-pin").value, 10);
+      const grid = document.getElementById("bit-grid");
+      let html = "";
+      for (let b = 31; b >= 0; b--) {
+        const on = ((regVal >>> b) & 1) === 1;
+        const hi = b === pin * 2 || b === pin * 2 + 1;
+        html += `<button class="bit-cell ${on?'on':''} ${hi?'hi':''}" onclick="toggleBit(${b})"><span class="bit-idx">${b}</span><span class="bit-val">${on?1:0}</span></button>`;
+      }
+      grid.innerHTML = html;
+      const mode = (regVal >>> (pin * 2)) & 0x3;
+      const hex = (regVal >>> 0).toString(16).toUpperCase().padStart(8, "0");
+      document.getElementById("reg-hex").textContent = "0x" + hex;
+      document.getElementById("reg-bits").textContent = `[${pin*2+1}:${pin*2}]`;
+      document.getElementById("reg-mode").textContent = mode.toString(2).padStart(2, "0");
+      document.getElementById("reg-code").textContent =
+        `GPIOA->MODER &= ~(0x3u << ${pin * 2}u);  /* Clear PA${pin} [${pin*2+1}:${pin*2}] */\n` +
+        `GPIOA->MODER |=  (0x${mode}u << ${pin * 2}u);  /* Set PA${pin} mode = ${mode.toString(2).padStart(2,"0")} */`;
+    }
+    function toggleBit(b) { regVal ^= (1 << b); renderBits(); }
+    function highlightPin() { renderBits(); }
+    function applyGpioMode(m) {
+      const pin = parseInt(document.getElementById("gpio-pin").value, 10);
+      regVal &= ~(0x3 << (pin * 2));
+      regVal |= (m << (pin * 2));
+      renderBits();
+    }
+    function resetGpio() { regVal = 0; renderBits(); }
+
+    function renderQuiz() {
+      const c = document.getElementById("quiz-container");
+      let score = 0;
+      c.innerHTML = QUIZ.map((item, qi) => {
+        const t = item[window.embLang];
+        const ch = quizAnswers[qi];
+        if (ch === item.ans) score++;
+        const opts = t.opts.map((o, oi) => {
+          let cls = "quiz-opt";
+          if (ch !== undefined) {
+            if (oi === item.ans) cls += " correct";
+            else if (oi === ch) cls += " wrong";
+          }
+          return `<button class="${cls}" ${ch!==undefined?"disabled":""} onclick="answerQuiz(${qi},${oi})">${o}</button>`;
+        }).join("");
+        return `<div class="quiz-item"><div class="quiz-q">${t.q}</div><div class="quiz-opts">${opts}</div>${ch!==undefined?`<div class="quiz-exp">${t.exp}</div>`:""}</div>`;
+      }).join("");
+      document.getElementById("quiz-score").textContent = `${score} / ${QUIZ.length}`;
+    }
+    function answerQuiz(qi, oi) { quizAnswers[qi] = oi; renderQuiz(); }
+    function resetQuiz() { Object.keys(quizAnswers).forEach(k => delete quizAnswers[k]); renderQuiz(); }
+
+    window.onLangChange = function () { setPadMode(padMode); renderQuiz(); };
+    initPinSelect();
+    initCommon();
+    setPadMode("bad");
+    renderBits();
+    renderQuiz();
+  </script>
+</body>
+</html>

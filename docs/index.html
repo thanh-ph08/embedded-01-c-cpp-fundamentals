@@ -4,110 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chapter 01: C/C++ for Embedded | thanh-ph08</title>
+  <link rel="stylesheet" href="./style.css" />
   <style>
-    :root {
-      --bg: #0b1120;
-      --bg-elev: #111827;
-      --card: #151f32;
-      --card-hover: #1b2840;
-      --border: #26344d;
-      --text: #e5edf7;
-      --muted: #93a4be;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-      --green: #34d399;
-      --green-soft: rgba(52, 211, 153, 0.14);
-      --amber: #fbbf24;
-      --amber-soft: rgba(251, 191, 36, 0.14);
-      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-    }
-    [data-theme="light"] {
-      --bg: #f4f6fa;
-      --bg-elev: #ffffff;
-      --card: #ffffff;
-      --card-hover: #f8fafc;
-      --border: #d8e1ec;
-      --text: #0f172a;
-      --muted: #52627a;
-      --accent: #0284c7;
-      --accent-soft: rgba(2, 132, 199, 0.11);
-      --green: #059669;
-      --green-soft: rgba(5, 150, 105, 0.11);
-      --amber: #b45309;
-      --amber-soft: rgba(180, 83, 9, 0.11);
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.6; }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .navbar {
-      position: sticky; top: 0; z-index: 100;
-      background: rgba(11, 17, 32, 0.88); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-    [data-theme="light"] .navbar { background: rgba(255, 255, 255, 0.9); }
-    .nav-inner {
-      max-width: 1080px; margin: 0 auto; padding: 12px 20px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    }
-    .nav-left, .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px;
-      border-radius: 8px; border: 1px solid var(--border); background: var(--card);
-      color: var(--text); font-size: 0.84rem; font-weight: 600; cursor: pointer;
-    }
-    .btn:hover { background: var(--card-hover); border-color: var(--accent); text-decoration: none; }
-    .btn-primary { background: var(--accent); border-color: var(--accent); color: #06131f; }
-    [data-theme="light"] .btn-primary { color: #fff; }
-    .lang-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg-elev); }
-    .lang-toggle button { border: 0; background: transparent; color: var(--muted); padding: 6px 11px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
-    .lang-toggle button.active { background: var(--accent); color: #06131f; }
-    [data-theme="light"] .lang-toggle button.active { color: #fff; }
-
-    .container { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
-    .hero {
-      background: linear-gradient(135deg, var(--card), var(--bg-elev));
-      border: 1px solid var(--border); border-radius: 16px; padding: 28px;
-      box-shadow: var(--shadow); margin-bottom: 24px;
-    }
-    .eyebrow {
-      display: inline-block; font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
-      color: var(--accent); background: var(--accent-soft); padding: 4px 10px;
-      border-radius: 999px; margin-bottom: 10px;
-    }
-    .hero h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2.05rem); }
-    .hero p { margin: 0; color: var(--muted); max-width: 760px; }
-
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
-    .card {
+    .ch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .ch-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 20px; display: flex; flex-direction: column; box-shadow: var(--shadow);
     }
-    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
-    .num { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); font-weight: 700; }
-    .card h3 { margin: 4px 0 8px; font-size: 1.08rem; }
-    .card p { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; flex: 1; }
-    .badge { font-family: var(--mono); font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
-    .badge-live { background: var(--green-soft); color: var(--green); border: 1px solid var(--green); }
-    .badge-next { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber); }
-    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
-
-    footer {
-      margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border);
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      color: var(--muted); font-size: 0.84rem;
-    }
+    .ch-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+    .ch-num { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); font-weight: 700; }
+    .ch-card h3 { margin: 4px 0 8px; font-size: 1.08rem; }
+    .ch-card p { margin: 0 0 12px; color: var(--muted); font-size: 0.89rem; flex: 1; }
+    .badge-live { font-family: var(--mono); font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--green-soft); color: var(--green); border: 1px solid var(--green); }
+    .ch-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .container-narrow { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
   </style>
 </head>
 <body>
   <header class="navbar">
     <div class="nav-inner">
       <div class="nav-left">
-        <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/" data-i18n="back_hub">← Hub</a>
-        <strong style="font-size:0.95rem;" data-i18n="nav_title">Chương 01: C/C++ Nhúng</strong>
+        <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/"><span class="lang-vi">← Hub</span><span class="lang-en">← Hub</span></a>
+        <strong style="font-size:0.95rem;"><span class="lang-vi">Chương 01: C/C++ Nhúng (4/4 LIVE)</span><span class="lang-en">Chapter 01: Embedded C/C++ (4/4 LIVE)</span></strong>
       </div>
       <div class="nav-right">
         <div class="lang-toggle">
@@ -120,134 +38,69 @@
     </div>
   </header>
 
-  <main class="container">
+  <main class="container-narrow">
     <section class="hero">
-      <span class="eyebrow">embedded-01-c-cpp-fundamentals</span>
-      <h1 data-i18n="hero_title">C/C++ cho hệ thống nhúng</h1>
-      <p data-i18n="hero_desc">Nắm vững cách compiler sắp xếp bộ nhớ Flash/SRAM, thao tác thanh ghi bằng con trỏ &amp; bitmask, tránh bẫy tối ưu hóa và loại bỏ cấp phát động trước khi đụng phần cứng STM32/ESP32.</p>
+      <span class="eyebrow">embedded-01-c-cpp-fundamentals · 4/4 LIVE</span>
+      <h1><span class="lang-vi">C/C++ cho hệ thống nhúng</span><span class="lang-en">C/C++ for Embedded Systems</span></h1>
+      <p>
+        <span class="lang-vi">Đầy đủ 4 bài giáo trình tương tác chuyên sâu (<strong>Từ lớn → Nhỏ</strong>), 4 Lab thực hành trên PC (<code>gcc</code>, <code>size</code>, <code>nm</code>, <code>objdump</code>) và <strong>4 Mini-Project thực tế</strong> kèm automated test &amp; CI Gate tái sử dụng thẳng cho STM32/ESP32!</span>
+        <span class="lang-en">All 4 deep-dive top-down interactive lessons, 4 PC hands-on labs (<code>gcc</code>, <code>size</code>, <code>nm</code>, <code>objdump</code>), and <strong>4 real production-style Mini-Projects</strong> with automated tests &amp; CI gates ready for STM32/ESP32!</span>
+      </p>
     </section>
 
-    <section class="grid-2">
-      <article class="card">
-        <div class="card-top">
-          <span class="num">LESSON 01</span>
-          <span class="badge badge-live" data-i18n="badge_live">LIVE</span>
-        </div>
-        <h3 data-i18n="l1_title">Mô hình bộ nhớ nhúng</h3>
-        <p data-i18n="l1_desc">Khám phá tương tác Flash vs SRAM, 6 phân vùng (.text, .rodata, .data, .bss, Heap, Stack), mô phỏng đặt biến C, Startup sequence trước main(), Quiz và Mini-Project Audit bộ nhớ.</p>
-        <div class="card-actions">
-          <a class="btn btn-primary" href="./01-memory-model.html" data-i18n="btn_open">Mở bài học →</a>
+    <section class="ch-grid">
+      <article class="ch-card">
+        <div class="ch-card-top"><span class="ch-num">LESSON 01</span><span class="badge-live">LIVE</span></div>
+        <h3><span class="lang-vi">Mô hình bộ nhớ nhúng</span><span class="lang-en">Embedded Memory Model</span></h3>
+        <p><span class="lang-vi">Flash vs SRAM, 6 phân vùng (<code>.text</code>, <code>.rodata</code>, <code>.data</code> LMA/VMA, <code>.bss</code>, Heap, Stack), Linker Script <code>.ld</code>, <code>Reset_Handler</code>. <strong>Mini-Project 01:</strong> Robot Black-Box Telemetry Logger + CI Memory Budget Gate.</span><span class="lang-en">Flash vs SRAM, 6 segments, Linker Script <code>.ld</code>, <code>Reset_Handler</code>. <strong>Mini-Project 01:</strong> Robot Black-Box Telemetry Logger + CI Memory Budget Gate.</span></p>
+        <div class="ch-actions">
+          <a class="btn btn-primary" href="./01-memory-model.html"><span class="lang-vi">Mở bài học →</span><span class="lang-en">Open Lesson →</span></a>
           <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/01_memory_model" target="_blank" rel="noopener">Lab 01 ↗</a>
-          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/01_memory_budget_audit" target="_blank" rel="noopener">Mini-Project ↗</a>
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/01_blackbox_telemetry_logger" target="_blank" rel="noopener">Mini-Project 01 ↗</a>
         </div>
       </article>
 
-      <article class="card">
-        <div class="card-top">
-          <span class="num">LESSON 02</span>
-          <span class="badge badge-next" data-i18n="badge_next">NEXT</span>
-        </div>
-        <h3 data-i18n="l2_title">Quản lý con trỏ và thao tác bit</h3>
-        <p data-i18n="l2_desc">Con trỏ ép kiểu địa chỉ thanh ghi, bitmask &amp; bit-shifting, struct padding/alignment, function pointer cho callback và bảng trạng thái.</p>
-        <div class="card-actions">
-          <span class="btn" style="opacity:0.65; cursor:default;" data-i18n="coming">Sẽ mở sau khi duyệt mẫu Bài 01</span>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="card-top">
-          <span class="num">LESSON 03</span>
-          <span class="badge badge-next" data-i18n="badge_next">NEXT</span>
-        </div>
-        <h3 data-i18n="l3_title">Từ khóa volatile và const</h3>
-        <p data-i18n="l3_desc">Vì sao compiler -O2 tối ưu mất vòng lặp chờ cờ ISR hoặc thanh ghi phần cứng, và cách dùng const đúng để tiết kiệm SRAM.</p>
-        <div class="card-actions">
-          <span class="btn" style="opacity:0.65; cursor:default;" data-i18n="coming">Sẽ mở sau khi duyệt mẫu Bài 01</span>
+      <article class="ch-card">
+        <div class="ch-card-top"><span class="ch-num">LESSON 02</span><span class="badge-live">LIVE</span></div>
+        <h3><span class="lang-vi">Quản lý con trỏ và thao tác bit</span><span class="lang-en">Pointers &amp; Bitwise Operations</span></h3>
+        <p><span class="lang-vi">MMIO struct overlay, Struct Padding explorer, trình mô phỏng 32-bit <code>GPIOA-&gt;MODER</code>, atomic <code>BSRR</code>, Big-Endian IMU. <strong>Mini-Project 02:</strong> STM32F411 GPIO Register Driver &amp; IMU CRC-8 Parser.</span><span class="lang-en">MMIO struct overlay, Struct Padding explorer, 32-bit <code>GPIOA-&gt;MODER</code> visualizer, atomic <code>BSRR</code>, Big-Endian IMU. <strong>Mini-Project 02:</strong> STM32F411 GPIO Driver &amp; IMU CRC-8 Parser.</span></p>
+        <div class="ch-actions">
+          <a class="btn btn-primary" href="./02-pointers-bitops.html"><span class="lang-vi">Mở bài học →</span><span class="lang-en">Open Lesson →</span></a>
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/02_pointers_bitops" target="_blank" rel="noopener">Lab 02 ↗</a>
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/02_stm32_gpio_and_imu_parser" target="_blank" rel="noopener">Mini-Project 02 ↗</a>
         </div>
       </article>
 
-      <article class="card">
-        <div class="card-top">
-          <span class="num">LESSON 04</span>
-          <span class="badge badge-next" data-i18n="badge_next">NEXT</span>
+      <article class="ch-card">
+        <div class="ch-card-top"><span class="ch-num">LESSON 03</span><span class="badge-live">LIVE</span></div>
+        <h3><span class="lang-vi">Từ khóa <code>volatile</code> và <code>const</code></span><span class="lang-en"><code>volatile</code> and <code>const</code> Keywords</span></h3>
+        <p><span class="lang-vi">Trình xem Assembly <code>-O0</code> vs <code>-O2</code>, vì sao <code>volatile ≠ Atomic</code>, bộ giải mã con trỏ Right-to-Left. <strong>Mini-Project 03:</strong> Multi-threaded <code>-O2</code> ISR Watchdog &amp; Button Debounce Engine.</span><span class="lang-en">Interactive <code>-O0</code> vs <code>-O2</code> Assembly diff, why <code>volatile ≠ Atomic</code>, Right-to-Left decoder. <strong>Mini-Project 03:</strong> Multi-threaded <code>-O2</code> ISR Watchdog &amp; Debounce Engine.</span></p>
+        <div class="ch-actions">
+          <a class="btn btn-primary" href="./03-volatile-const.html"><span class="lang-vi">Mở bài học →</span><span class="lang-en">Open Lesson →</span></a>
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/03_volatile_const" target="_blank" rel="noopener">Lab 03 ↗</a>
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/03_isr_watchdog_o2_engine" target="_blank" rel="noopener">Mini-Project 03 ↗</a>
         </div>
-        <h3 data-i18n="l4_title">Cấp phát tĩnh thay cho malloc/new</h3>
-        <p data-i18n="l4_desc">Phân mảnh Heap dài hạn, Static Object Pool và tự xây dựng thư viện Static Ring Buffer 0-malloc dùng xuyên suốt sang DMA &amp; RTOS.</p>
-        <div class="card-actions">
-          <span class="btn" style="opacity:0.65; cursor:default;" data-i18n="coming">Sẽ mở sau khi duyệt mẫu Bài 01</span>
+      </article>
+
+      <article class="ch-card">
+        <div class="ch-card-top"><span class="ch-num">LESSON 04</span><span class="badge-live">LIVE</span></div>
+        <h3><span class="lang-vi">Cấp phát tĩnh thay cho <code>malloc</code>/<code>new</code></span><span class="lang-en">Static Allocation vs <code>malloc</code>/<code>new</code></span></h3>
+        <p><span class="lang-vi">Hiểm họa phân mảnh Heap, mô phỏng trực quan 8-slot SPSC Ring Buffer &amp; O(1) Memory Pool. <strong>Mini-Project 04:</strong> Thư viện RingBuf (1M-byte test) &amp; MemPool (100k test) + Zero-Malloc CI Gate.</span><span class="lang-en">Heap fragmentation hazards, interactive 8-slot SPSC Ring Buffer &amp; O(1) Memory Pool. <strong>Mini-Project 04:</strong> Production RingBuf (1M-byte test) &amp; MemPool (100k test) + Zero-Malloc CI Gate.</span></p>
+        <div class="ch-actions">
+          <a class="btn btn-primary" href="./04-static-allocation.html"><span class="lang-vi">Mở bài học →</span><span class="lang-en">Open Lesson →</span></a>
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/04_static_ring_buffer" target="_blank" rel="noopener">Lab 04 ↗</a>
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/04_production_ringbuf_and_pool" target="_blank" rel="noopener">Mini-Project 04 ↗</a>
         </div>
       </article>
     </section>
 
     <footer>
-      <span data-i18n="footer_left">Thuộc lộ trình cá nhân của thanh-ph08 · Tài liệu song ngữ VI ⇄ EN.</span>
+      <span><span class="lang-vi">Thuộc lộ trình cá nhân của thanh-ph08 · Song ngữ VI ⇄ EN.</span><span class="lang-en">Personal curriculum for thanh-ph08 · Bilingual VI ⇄ EN.</span></span>
       <span style="font-family:var(--mono);">Lab → Mini-Project → Obsidian</span>
     </footer>
   </main>
 
-  <script>
-    const I18N = {
-      vi: {
-        back_hub: "← Hub",
-        nav_title: "Chương 01: C/C++ Nhúng",
-        hero_title: "C/C++ cho hệ thống nhúng",
-        hero_desc: "Nắm vững cách compiler sắp xếp bộ nhớ Flash/SRAM, thao tác thanh ghi bằng con trỏ & bitmask, tránh bẫy tối ưu hóa và loại bỏ cấp phát động trước khi đụng phần cứng STM32/ESP32.",
-        badge_live: "ĐANG CHẠY",
-        badge_next: "TIẾP THEO",
-        l1_title: "Mô hình bộ nhớ nhúng",
-        l1_desc: "Khám phá tương tác Flash vs SRAM, 6 phân vùng (.text, .rodata, .data, .bss, Heap, Stack), mô phỏng đặt biến C, Startup sequence trước main(), Quiz và Mini-Project Audit bộ nhớ.",
-        btn_open: "Mở bài học →",
-        l2_title: "Quản lý con trỏ và thao tác bit",
-        l2_desc: "Con trỏ ép kiểu địa chỉ thanh ghi, bitmask & bit-shifting, struct padding/alignment, function pointer cho callback và bảng trạng thái.",
-        l3_title: "Từ khóa volatile và const",
-        l3_desc: "Vì sao compiler -O2 tối ưu mất vòng lặp chờ cờ ISR hoặc thanh ghi phần cứng, và cách dùng const đúng để tiết kiệm SRAM.",
-        l4_title: "Cấp phát tĩnh thay cho malloc/new",
-        l4_desc: "Phân mảnh Heap dài hạn, Static Object Pool và tự xây dựng thư viện Static Ring Buffer 0-malloc dùng xuyên suốt sang DMA & RTOS.",
-        coming: "Sẽ mở sau khi duyệt mẫu Bài 01",
-        footer_left: "Thuộc lộ trình cá nhân của thanh-ph08 · Tài liệu song ngữ VI ⇄ EN."
-      },
-      en: {
-        back_hub: "← Hub",
-        nav_title: "Chapter 01: Embedded C/C++",
-        hero_title: "C/C++ for Embedded Systems",
-        hero_desc: "Master how the compiler places Flash/SRAM memory, manipulate registers with pointers & bitmasks, avoid optimizer traps, and eliminate dynamic allocation before touching STM32/ESP32 hardware.",
-        badge_live: "LIVE",
-        badge_next: "NEXT",
-        l1_title: "Embedded Memory Model",
-        l1_desc: "Interactive Flash vs SRAM explorer, 6 segments (.text, .rodata, .data, .bss, Heap, Stack), live C variable placement simulator, Startup sequence stepper, Quiz, and Memory Audit Mini-Project.",
-        btn_open: "Open Lesson →",
-        l2_title: "Pointers & Bitwise Operations",
-        l2_desc: "Casting memory-mapped register pointers, bitmasks & shifting, struct padding/alignment, and function pointers for callbacks and state machines.",
-        l3_title: "volatile and const Keywords",
-        l3_desc: "Why -O2 optimization breaks ISR flag polling and hardware register access, and how const saves precious SRAM.",
-        l4_title: "Static Allocation vs malloc/new",
-        l4_desc: "Long-term Heap fragmentation, static pools, and building a zero-malloc Static Ring Buffer reused across DMA & RTOS chapters.",
-        coming: "Will be built after Lesson 01 review",
-        footer_left: "Personal curriculum for thanh-ph08 · Bilingual VI ⇄ EN."
-      }
-    };
-    function setLang(lang) {
-      localStorage.setItem("emb_lang", lang);
-      document.documentElement.lang = lang;
-      document.getElementById("btn-vi").classList.toggle("active", lang === "vi");
-      document.getElementById("btn-en").classList.toggle("active", lang === "en");
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const k = el.getAttribute("data-i18n");
-        if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
-      });
-    }
-    function toggleTheme() {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("emb_theme", next);
-      document.getElementById("theme-btn").textContent = next === "dark" ? "☀️" : "🌙";
-    }
-    (function init() {
-      const t = localStorage.getItem("emb_theme") || "dark";
-      document.documentElement.setAttribute("data-theme", t);
-      document.getElementById("theme-btn").textContent = t === "dark" ? "☀️" : "🌙";
-      setLang(localStorage.getItem("emb_lang") || "vi");
-    })();
-  </script>
+  <script src="./common.js"></script>
+  <script>initCommon();</script>
 </body>
 </html>

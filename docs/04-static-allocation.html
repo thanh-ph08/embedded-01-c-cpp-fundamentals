@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 04: Static Allocation vs malloc/new | thanh-ph08</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a class="btn" href="./index.html"><span class="lang-vi">← Chương 01</span><span class="lang-en">← Chapter 01</span></a>
+        <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/">Hub</a>
+        <strong style="font-size:0.9rem;"><span class="lang-vi">Bài 04: Cấp phát tĩnh thay cho malloc/new</span><span class="lang-en">Lesson 04: Static Allocation vs malloc/new</span></strong>
+      </div>
+      <div class="nav-right">
+        <div class="lang-toggle">
+          <button id="btn-vi" class="active" onclick="setLang('vi')">VI</button>
+          <button id="btn-en" onclick="setLang('en')">EN</button>
+        </div>
+        <button class="btn" id="theme-btn" onclick="toggleTheme()">☀️</button>
+        <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-heading"><span class="lang-vi">Mục lục cây (Lớn → Nhỏ)</span><span class="lang-en">Contents (Big → Detail)</span></div>
+      <ul class="toc-list" id="toc-list">
+        <li><a href="#sec-0"><span class="lang-vi">0. Bức tranh lớn (MISRA / NASA)</span><span class="lang-en">0. Big Picture (MISRA / NASA)</span></a></li>
+        <li><a href="#sec-1"><span class="lang-vi">1. 3 Hiểm họa của malloc/new</span><span class="lang-en">1. 3 Risks of malloc/new</span></a></li>
+        <li>
+          <a href="#sec-2"><span class="lang-vi">2. 3 Mẫu cấp phát tĩnh chuẩn</span><span class="lang-en">2. 3 Static Alloc Patterns</span></a>
+          <ul class="toc-sub">
+            <li><a href="#sub-2-1"><span class="lang-vi">2.1 Buffer tĩnh &amp; _Static_assert</span><span class="lang-en">2.1 Static Buffers</span></a></li>
+            <li><a href="#sub-2-2"><span class="lang-vi">2.2 SPSC Ring Buffer (Mô phỏng)</span><span class="lang-en">2.2 SPSC Ring Buffer</span></a></li>
+            <li><a href="#sub-2-3"><span class="lang-vi">2.3 O(1) Memory Pool (Mô phỏng)</span><span class="lang-en">2.3 O(1) Memory Pool</span></a></li>
+          </ul>
+        </li>
+        <li><a href="#sec-3"><span class="lang-vi">3. 4 Bẫy: Bad vs Good</span><span class="lang-en">3. 4 Traps: Bad vs Good</span></a></li>
+        <li><a href="#sec-4"><span class="lang-vi">4. Thực hành Lab 04</span><span class="lang-en">4. Hands-on Lab 04</span></a></li>
+        <li><a href="#sec-5"><span class="lang-vi">5. Quiz (6 câu)</span><span class="lang-en">5. Scenario Quiz (6Q)</span></a></li>
+        <li><a href="#sec-6"><span class="lang-vi">6. Mini-Project 04</span><span class="lang-en">6. Mini-Project 04</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <span class="eyebrow"><span class="lang-vi">CHƯƠNG 01 · BÀI 04 · INTERACTIVE TEXTBOOK</span><span class="lang-en">CHAPTER 01 · LESSON 04 · INTERACTIVE TEXTBOOK</span></span>
+        <h1><span class="lang-vi">Cấp phát tĩnh thay cho <code>malloc</code> / <code>new</code></span><span class="lang-en">Static Allocation Instead of <code>malloc</code> / <code>new</code></span></h1>
+        <p>
+          <span class="lang-vi">Quy chuẩn an toàn <strong>MISRA-C</strong> và <strong>NASA Power of 10</strong> đều cấm cấp phát động sau khi boot. Học cách xây <strong>Static Ring Buffer</strong> và <strong>O(1) Memory Pool</strong> để firmware chạy liên tục nhiều năm không bao giờ sập vì hết RAM ảo!</span>
+          <span class="lang-en">Both <strong>MISRA-C</strong> and <strong>NASA's Power of 10</strong> ban dynamic allocation after boot. Build a <strong>Static Ring Buffer</strong> and <strong>O(1) Memory Pool</strong> so firmware runs for years without fragmentation crashes!</span>
+        </p>
+        <div class="hero-meta">
+          <span class="meta-pill">0 Byte Heap Fragmentation</span>
+          <span class="meta-pill">Lock-Free SPSC Ring Buffer</span>
+          <span class="meta-pill">O(1) Fixed-Block MemPool</span>
+        </div>
+      </section>
+
+      <!-- 0. BIG PICTURE -->
+      <section class="chapter" id="sec-0">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">0</span><h2><span class="lang-vi">Bức tranh lớn: Vì sao firmware công nghiệp né Heap?</span><span class="lang-en">Big Picture: Why Industrial Firmware Avoids the Heap</span></h2></div></div>
+        <p class="sec-lead">
+          <span class="lang-vi">Khi cấp phát tĩnh, Linker tính chính xác <strong>100% dung lượng RAM ngay lúc biên dịch</strong>. Nếu thiếu RAM, lỗi báo ngay trên màn hình máy tính của bạn — thay vì nổ HardFault giữa lúc robot đang chạy trên sân thi đấu!</span>
+          <span class="lang-en">With static allocation, the Linker verifies <strong>100% of your RAM budget at compile time</strong>. If you exceed SRAM, the build fails on your laptop — instead of crashing mid-flight or on a robot!</span>
+        </p>
+      </section>
+
+      <!-- 1. 3 RISKS -->
+      <section class="chapter" id="sec-1">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">1</span><h2><span class="lang-vi">Phần lớn 1: 3 Hiểm họa chí mạng của <code>malloc</code> / <code>new</code></span><span class="lang-en">Part 1: 3 Fatal Risks of <code>malloc</code> / <code>new</code></span></h2></div></div>
+        <div class="axis-grid">
+          <div class="axis-card ax-what"><strong>1. Fragmentation</strong><span class="lang-vi">Cấp phát/giải phóng kích thước khác nhau xé lẻ Heap thành nhiều mảnh vụn → còn 40 KB trống nhưng <code>malloc(16 KB)</code> vẫn trả về <code>NULL</code>.</span><span class="lang-en">Mixed alloc/free cycles shatter the Heap into holes → 40 KB free overall, yet <code>malloc(16 KB)</code> returns <code>NULL</code>.</span></div>
+          <div class="axis-card ax-when"><strong>2. Non-determinism</strong><span class="lang-vi"><code>malloc()</code> phải duyệt danh sách block trống nên thời gian chạy không đoán trước — <strong>phá vỡ deadline thời gian thực</strong> trong ISR/vòng điều khiển 1 kHz!</span><span class="lang-en"><code>malloc()</code> walks free-lists with unbounded worst-case latency — <strong>breaking real-time deadlines</strong> in 1 kHz loops!</span></div>
+          <div class="axis-card ax-where"><strong>3. Leaks &amp; Silent NULL</strong><span class="lang-vi">Chỉ cần quên <code>free()</code> ở 1 nhánh lỗi hiếm gặp, vài ngày sau RAM cạn sạch và hệ thống Reset vòng lặp không rõ nguyên nhân.</span><span class="lang-en">A single missed <code>free()</code> on a rare error branch slowly drains RAM until the device enters a reboot loop.</span></div>
+        </div>
+      </section>
+
+      <!-- 2. 3 PATTERNS -->
+      <section class="chapter" id="sec-2">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">2</span><h2><span class="lang-vi">Phần lớn 2: 3 Mẫu cấp phát tĩnh chuẩn công nghiệp</span><span class="lang-en">Part 2: 3 Industrial Static Allocation Patterns</span></h2></div></div>
+
+        <details class="deep" id="sub-2-1">
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--accent-soft);color:var(--accent);">2.1</span> <span class="lang-vi">Mảng tĩnh ở <code>.bss</code> + <code>_Static_assert</code></span><span class="lang-en">Static Buffers in <code>.bss</code> + <code>_Static_assert</code></span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi"><strong>Xài ở đâu?</strong> Buffer cố định cho SPI, I2C, ADC, và FreeRTOS <code>xTaskCreateStatic()</code>. Dùng <code>_Static_assert</code> để compiler tự kiểm tra điều kiện (như lũy thừa của 2 hoặc giới hạn kích thước) ngay lúc build!</span><span class="lang-en"><strong>Where used?</strong> Fixed SPI/I2C/ADC buffers and FreeRTOS <code>xTaskCreateStatic()</code>. Pair with <code>_Static_assert</code> to enforce power-of-2 and size rules at compile time!</span></p>
+            <pre class="code-box"><code>#define RX_BUF_SIZE 1024u
+_Static_assert((RX_BUF_SIZE &amp; (RX_BUF_SIZE - 1u)) == 0u, "Must be power of 2");
+static uint8_t s_rx_buf[RX_BUF_SIZE];  /* .bss, 0 B Flash */</code></pre>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-2-2" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--green-soft);color:var(--green);">2.2</span> <span class="lang-vi">Lock-Free SPSC Static Ring Buffer (Mô phỏng trực quan!)</span><span class="lang-en">Lock-Free SPSC Static Ring Buffer (Interactive!)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi"><strong>Xài ở đâu?</strong> Cầu nối kinh điển giữa <strong>DMA/UART ISR (Producer — chỉ ghi <code>head</code>)</strong> và <strong>Main/Task (Consumer — chỉ ghi <code>tail</code>)</strong>. Chọn dung lượng lũy thừa của 2 (<code>N = 8, 64, 256...</code>) để thay phép chia dư <code>% N</code> chậm bằng phép AND cực nhanh: <code>index &amp; (N - 1)</code>!</span><span class="lang-en"><strong>Where used?</strong> Bridging <strong>DMA/UART ISR (Producer — writes only <code>head</code>)</strong> and <strong>Main/Task (Consumer — writes only <code>tail</code>)</strong>. Power-of-2 capacity turns slow <code>% N</code> into fast bitmasking: <code>index &amp; (N - 1)</code>!</span></p>
+            <div class="ctrl-row" style="margin:8px 0;">
+              <button class="btn btn-primary" onclick="rbPush()">Push Byte (ISR)</button>
+              <button class="btn" onclick="rbBurst()">DMA Burst +3</button>
+              <button class="btn" onclick="rbPop()">Pop Byte (Main)</button>
+              <button class="btn" onclick="rbReset()">Reset</button>
+            </div>
+            <div class="rb-grid" id="rb-grid"></div>
+            <div class="metric-row">
+              <div class="metric"><div class="metric-k">head (Producer)</div><div class="metric-v" id="rb-head">0</div></div>
+              <div class="metric"><div class="metric-k">tail (Consumer)</div><div class="metric-v" id="rb-tail">0</div></div>
+              <div class="metric"><div class="metric-k">count = head - tail</div><div class="metric-v" id="rb-cnt">0 / 8</div></div>
+              <div class="metric"><div class="metric-k">head &amp; 7</div><div class="metric-v" id="rb-mask">0</div></div>
+            </div>
+            <div class="callout c-info" id="rb-log" style="margin-bottom:0;"></div>
+          </div>
+        </details>
+
+        <details class="deep" id="sub-2-3" open>
+          <summary><span class="sum-left"><span class="seg-tag" style="background:var(--purple-soft);color:var(--purple);">2.3</span> <span class="lang-vi">O(1) Fixed-Block Memory Pool (Mô phỏng trực quan!)</span><span class="lang-en">O(1) Fixed-Block Memory Pool (Interactive!)</span></span><span class="sum-arrow">▸</span></summary>
+          <div class="deep-body">
+            <p><span class="lang-vi"><strong>Xài ở đâu?</strong> Khi bạn vẫn cần "cấp phát/trả lại" các gói tin/lệnh (vd frame CAN, bản tin cảm biến 64 B) với thứ tự bất kỳ. Chia trước một mảng tĩnh thành <code>N</code> ô bằng nhau và nối bằng <em>intrusive free-list</em> → <strong>thời gian alloc/free luôn là O(1), 0% phân mảnh!</strong></span><span class="lang-en"><strong>Where used?</strong> Passing fixed-size packets (e.g. 64 B CAN/sensor frames) freed in arbitrary order. Pre-slice a static array into <code>N</code> equal blocks linked via an <em>intrusive free-list</em> → <strong>deterministic O(1) alloc/free, 0% fragmentation!</strong></span></p>
+            <div class="ctrl-row" style="margin:8px 0;">
+              <button class="btn btn-primary" onclick="poolAlloc()">pool_alloc()</button>
+              <button class="btn" onclick="poolReset()">Reset Pool</button>
+              <span style="font-size:0.82rem;color:var(--muted);" id="pool-stat">8 / 8 free</span>
+            </div>
+            <div class="pool-grid" id="pool-grid"></div>
+            <p style="font-size:0.8rem;color:var(--muted);margin:0;"><span class="lang-vi">💡 Click vào bất kỳ ô màu cam (đang dùng) nào để gọi <code>pool_free()</code> và trả nó về đầu free-list!</span><span class="lang-en">💡 Click any orange (allocated) block to call <code>pool_free()</code> and return it to the free-list!</span></p>
+          </div>
+        </details>
+      </section>
+
+      <!-- 3. 4 TRAPS -->
+      <section class="chapter" id="sec-3">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">3</span><h2><span class="lang-vi">Phần lớn 3: 4 Bẫy cấp phát tĩnh (Bad Code vs Good Code)</span><span class="lang-en">Part 3: 4 Static Design Traps (Bad vs Good)</span></h2></div></div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 1: Dung lượng Ring Buffer không phải lũy thừa của 2 mà lại dùng <code>&amp; (N-1)</code></span><span class="lang-en">Trap 1: Non-power-of-2 Ring Buffer with <code>&amp; (N-1)</code></span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (silent index corruption!)</div><pre class="code-box"><code>#define N 100
+idx = (idx + 1) &amp; (N - 1); /* 99 = 0b1100011! */</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (enforce with _Static_assert)</div><pre class="code-box"><code>#define N 128u
+_Static_assert((N &amp; (N - 1u)) == 0u, "pow2!");</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 2: Quên <code>free()</code> / dùng <code>Arduino String</code> nối chuỗi liên tục</span><span class="lang-en">Trap 2: Continuous <code>String</code> concatenation</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (fragments Heap every loop)</div><pre class="code-box"><code>String s = "t=" + String(ms);</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (fixed buffer + snprintf)</div><pre class="code-box"><code>static char s_msg[64];
+snprintf(s_msg, sizeof(s_msg), "t=%lu", ms);</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 3: Quên căn chỉnh địa chỉ cho Memory Pool</span><span class="lang-en">Trap 3: Unaligned storage for Memory Pool</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (may hardfault storing next ptr)</div><pre class="code-box"><code>static uint8_t s_pool[64 * 16];</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (C11 _Alignas(void *))</div><pre class="code-box"><code>static _Alignas(void *) uint8_t s_pool[64 * 16];</code></pre></div>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Bẫy 4: Cả ISR và Main đều sửa chung 1 biến <code>count</code> trong Ring Buffer</span><span class="lang-en">Trap 4: Sharing a mutable <code>count</code> between ISR &amp; Main</span></h3>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-bad"><div class="cmp-label" style="color:var(--red);">✗ BAD (count++ vs count-- race!)</div><pre class="code-box"><code>rb-&gt;count++; /* ISR */  rb-&gt;count--; /* Main */</code></pre></div>
+          <div class="cmp-box cmp-good"><div class="cmp-label" style="color:var(--green);">✓ GOOD (separate head &amp; tail ownership!)</div><pre class="code-box"><code>/* ISR writes head, Main writes tail */
+uint32_t count = (uint32_t)(rb-&gt;head - rb-&gt;tail);</code></pre></div>
+        </div>
+      </section>
+
+      <!-- 4. LAB 04 -->
+      <section class="chapter" id="sec-4">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag">4 · LAB 04</span><h2><span class="lang-vi">Thực hành Lab 04 trên PC</span><span class="lang-en">Hands-on Lab 04 on PC</span></h2></div></div>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('lab4-cmd', this)">Copy</button>
+          <pre class="code-box" id="lab4-cmd">cd lab/04_static_ring_buffer
+gcc -std=c11 -Wall -Wextra -O2 ringbuf_lab.c -o ringbuf_lab.exe
+.\ringbuf_lab.exe</pre>
+        </div>
+        <div style="margin-top:12px;">
+          <a class="btn" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/lab/04_static_ring_buffer" target="_blank" rel="noopener"><span class="lang-vi">Mở Lab 04 trên GitHub ↗</span><span class="lang-en">Open Lab 04 on GitHub ↗</span></a>
+        </div>
+      </section>
+
+      <!-- 5. QUIZ -->
+      <section class="chapter" id="sec-5">
+        <div class="sec-head">
+          <div class="sec-head-left"><span class="sec-tag">5 · QUIZ</span><h2><span class="lang-vi">Kiểm tra tình huống thực tế (6 câu)</span><span class="lang-en">Scenario Quiz (6 Questions)</span></h2></div>
+          <span id="quiz-score" class="seg-tag" style="background:var(--accent-soft);color:var(--accent);font-size:0.82rem;padding:4px 10px;">0 / 6</span>
+        </div>
+        <div id="quiz-container"></div>
+        <button class="btn" onclick="resetQuiz()"><span class="lang-vi">Làm lại Quiz</span><span class="lang-en">Reset Quiz</span></button>
+      </section>
+
+      <!-- 6. MINI-PROJECT 04 -->
+      <section class="chapter" id="sec-6">
+        <div class="sec-head"><div class="sec-head-left"><span class="sec-tag" style="background:var(--purple-soft);color:var(--purple);">6 · MINI-PROJECT 04</span><h2><span class="lang-vi">Production Ring Buffer &amp; O(1) Memory Pool (Tái sử dụng cho Capstone!)</span><span class="lang-en">Production Ring Buffer &amp; O(1) Memory Pool (Capstone-ready!)</span></h2></div></div>
+        <p class="sec-lead">
+          <span class="lang-vi">Cài đặt <code>src/ringbuf.c</code> và <code>src/mempool.c</code> theo header chuẩn, sau đó chạy CI Gate kiểm chứng <strong>1.000.000 byte streaming</strong>, <strong>100.000 chu kỳ alloc/free</strong> và <strong>0 ký hiệu <code>malloc/free</code></strong>!</span>
+          <span class="lang-en">Implement <code>src/ringbuf.c</code> and <code>src/mempool.c</code>, then pass the CI Gate testing <strong>1,000,000 streamed bytes</strong>, <strong>100,000 alloc/free cycles</strong>, and <strong>zero <code>malloc/free</code> symbols</strong>!</span>
+        </p>
+        <div class="cmd-wrap">
+          <button class="copy-btn" onclick="copyCmd('mp4-cmd', this)">Copy</button>
+          <pre class="code-box" id="mp4-cmd">cd mini-project/04_production_ringbuf_and_pool
+.\tests\check_no_malloc.ps1</pre>
+        </div>
+        <div class="lesson-nav">
+          <a class="btn" href="./03-volatile-const.html"><span class="lang-vi">← Bài 03: volatile &amp; const</span><span class="lang-en">← Lesson 03: volatile &amp; const</span></a>
+          <a class="btn btn-primary" href="https://github.com/thanh-ph08/embedded-01-c-cpp-fundamentals/tree/main/mini-project/04_production_ringbuf_and_pool" target="_blank" rel="noopener"><span class="lang-vi">Mở Mini-Project 04 ↗</span><span class="lang-en">Open Mini-Project 04 ↗</span></a>
+          <a class="btn" href="https://thanh-ph08.github.io/embedded-rtos-hub/"><span class="lang-vi">Về Hub tổng hợp →</span><span class="lang-en">Back to Hub →</span></a>
+        </div>
+        <h3 class="sub-h"><span class="lang-vi">Góc tài liệu chính hãng</span><span class="lang-en">Official References</span></h3>
+        <div class="ref-grid">
+          <a class="ref-card" href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/memory-types.html" target="_blank" rel="noopener"><div><strong>ESP-IDF Memory Types</strong><small>Static DRAM vs Heap allocation</small></div><span>Docs ↗</span></a>
+          <a class="ref-card" href="https://www.st.com/resource/en/reference_manual/rm0383-stm32f411xce-advanced-armbased-32bit-mcus-stmicroelectronics.pdf" target="_blank" rel="noopener"><div><strong>STM32F411 RM0383</strong><small>SRAM &amp; DMA circular buffers</small></div><span>PDF ↗</span></a>
+        </div>
+      </section>
+
+      <footer>
+        <span><span class="lang-vi">Hoàn thành Chương 01! → ghi chép vào Obsidian: <code>Cấp phát tĩnh thay cho malloc-new.md</code></span><span class="lang-en">Chapter 01 Complete! → write notes in Obsidian: <code>Cấp phát tĩnh thay cho malloc-new.md</code></span></span>
+        <span style="font-family:var(--mono);">thanh-ph08 · VI ⇄ EN</span>
+      </footer>
+    </main>
+  </div>
+
+  <script src="./common.js"></script>
+  <script>
+    const RB_CAP = 8;
+    let rbBuf = new Array(RB_CAP).fill(null);
+    let rbHead = 0, rbTail = 0, rbSeq = 0xA0;
+    let poolUsed = new Array(8).fill(false);
+    let poolTag = 1;
+    let poolTags = new Array(8).fill(0);
+    const quizAnswers = {};
+
+    const QUIZ = [
+      { vi: { q: "1. Vì sao Ring Buffer SPSC (1 Producer ISR, 1 Consumer Main) lại lock-free không cần biến `count` chung?", opts: ["Vì ISR luôn dừng Main", "Vì ISR chỉ ghi `head`, Main chỉ ghi `tail`, số phần tử tính bằng `(uint32_t)(head - tail)`", "Vì dùng malloc bên trong"], exp: "Tách quyền sở hữu `head`/`tail` loại bỏ hoàn toàn race condition của `count++`/`count--`." },
+        en: { q: "1. Why is an SPSC Ring Buffer lock-free without a shared `count` variable?", opts: ["ISR stops Main", "ISR writes only `head`, Main writes only `tail`; count is `(uint32_t)(head - tail)`", "It uses malloc internally"], exp: "Single-writer ownership of `head` and `tail` eliminates `count++`/`count--` races." }, ans: 1 },
+      { vi: { q: "2. Khi dung lượng Ring Buffer là 256 (lũy thừa của 2), cách quay vòng chỉ số nhanh nhất là gì?", opts: ["index % 256", "index & 255u", "if (index > 256) index = 0"], exp: "Phép AND bit `& (N - 1)` chạy đúng 1 chu kỳ xung nhịp, không tốn lệnh chia nguyên." },
+        en: { q: "2. For a 256-byte (power-of-2) Ring Buffer, what is the fastest wrap-around expression?", opts: ["index % 256", "index & 255u", "if (index > 256) index = 0"], exp: "Bitwise `& (N - 1)` runs in a single cycle without slow integer division." }, ans: 1 },
+      { vi: { q: "3. Ưu điểm lớn nhất của O(1) Fixed-Block Memory Pool so với `malloc()`?", opts: ["Tiết kiệm Flash hơn", "Thời gian cấp phát cố định O(1) và KHÔNG BAO GIỜ phân mảnh ngoài", "Tự co giãn vô hạn khi hết RAM"], exp: "Mọi block bằng kích thước nhau nên bất kỳ block nào trả về đều dùng lại được ngay." },
+        en: { q: "3. What is the biggest advantage of an O(1) Fixed-Block Memory Pool over `malloc()`?", opts: ["Saves Flash", "Deterministic O(1) timing and ZERO external fragmentation", "Grows infinitely when RAM runs out"], exp: "Equal-sized blocks mean every freed block immediately fits the next allocation." }, ans: 1 },
+      { vi: { q: "4. Điều kiện tối thiểu về kích thước `block_size` của một intrusive free-list Memory Pool?", opts: ["block_size >= 1", "block_size >= sizeof(void *)", "block_size >= 1024"], exp: "Khi block rảnh, pool lưu con trỏ `next` trực tiếp bên trong block đó nên cần tối thiểu `sizeof(void *)` byte." },
+        en: { q: "4. What is the minimum `block_size` for an intrusive free-list Memory Pool?", opts: ["block_size >= 1", "block_size >= sizeof(void *)", "block_size >= 1024"], exp: "Free blocks store the `next` pointer inside themselves, requiring at least `sizeof(void *)` bytes." }, ans: 1 },
+      { vi: { q: "5. Lệnh nào trong C11 giúp kiểm tra dung lượng là lũy thừa của 2 NGAY LÚC BIÊN DỊCH?", opts: ["assert(...)", "_Static_assert(...)", "printf(...)"], exp: "`_Static_assert` làm fail build ngay nếu vi phạm, tốn 0 byte Flash/RAM lúc chạy." },
+        en: { q: "5. Which C11 construct enforces power-of-2 capacity at COMPILE time?", opts: ["assert(...)", "_Static_assert(...)", "printf(...)"], exp: "`_Static_assert` fails the build immediately with zero runtime overhead." }, ans: 1 },
+      { vi: { q: "6. Cách nào kiểm chứng tự động (CI) rằng thư viện C của bạn không hề gọi `malloc`/`free`?", opts: ["Tìm bằng mắt", "Quét object file bằng `nm -u` để chặn các symbol `malloc/calloc/realloc/free`", "Tăng Stack lên gấp đôi"], exp: "`nm -u module.o` liệt kê chính xác mọi symbol hàm bên ngoài mà module gọi tới." },
+        en: { q: "6. How do you verify in CI that a C module never calls `malloc`/`free`?", opts: ["Visual glance", "Inspect object files with `nm -u` to reject `malloc/calloc/realloc/free`", "Double the Stack size"], exp: "`nm -u module.o` reliably lists all undefined external references linked into the object." }, ans: 1 }
+    ];
+
+    function renderRb(msg) {
+      const cnt = (rbHead - rbTail) >>> 0;
+      const hIdx = rbHead & (RB_CAP - 1);
+      const tIdx = rbTail & (RB_CAP - 1);
+      let html = "";
+      for (let i = 0; i < RB_CAP; i++) {
+        const ptrs = [];
+        if (i === hIdx) ptrs.push("H");
+        if (i === tIdx) ptrs.push("T");
+        const val = rbBuf[i];
+        html += `<div class="rb-slot ${val!==null?'filled':''}"><div class="rb-idx">[${i}]</div><div class="rb-data">${val!==null?'0x'+val.toString(16).toUpperCase():'—'}</div><div class="rb-ptr">${ptrs.join('/')}</div></div>`;
+      }
+      document.getElementById("rb-grid").innerHTML = html;
+      document.getElementById("rb-head").textContent = rbHead;
+      document.getElementById("rb-tail").textContent = rbTail;
+      document.getElementById("rb-cnt").textContent = `${cnt} / ${RB_CAP}`;
+      document.getElementById("rb-mask").textContent = hIdx;
+      document.getElementById("rb-log").textContent = msg;
+    }
+    function rbPush() {
+      const vi = window.embLang === "vi";
+      if (((rbHead - rbTail) >>> 0) >= RB_CAP) {
+        renderRb(vi ? "⚠️ Buffer ĐẦY — từ chối ghi đè an toàn!" : "⚠️ Buffer FULL — write rejected safely!");
+        return;
+      }
+      const b = rbSeq++;
+      rbBuf[rbHead & (RB_CAP - 1)] = b;
+      rbHead++;
+      renderRb(vi ? `ISR Push 0x${b.toString(16).toUpperCase()} vào ô [${(rbHead-1)&(RB_CAP-1)}]` : `ISR pushed 0x${b.toString(16).toUpperCase()} to slot [${(rbHead-1)&(RB_CAP-1)}]`);
+    }
+    function rbBurst() {
+      let ok = 0;
+      for (let i = 0; i < 3; i++) {
+        if (((rbHead - rbTail) >>> 0) < RB_CAP) {
+          rbBuf[rbHead & (RB_CAP - 1)] = rbSeq++;
+          rbHead++; ok++;
+        }
+      }
+      renderRb(window.embLang === "vi" ? `DMA Burst: ghi thành công ${ok}/3 byte.` : `DMA Burst: pushed ${ok}/3 bytes.`);
+    }
+    function rbPop() {
+      const vi = window.embLang === "vi";
+      if (rbHead === rbTail) {
+        renderRb(vi ? "ℹ️ Buffer RỖNG — không có byte để đọc." : "ℹ️ Buffer EMPTY — nothing to pop.");
+        return;
+      }
+      const idx = rbTail & (RB_CAP - 1);
+      const b = rbBuf[idx];
+      rbBuf[idx] = null;
+      rbTail++;
+      renderRb(vi ? `Main Pop 0x${b.toString(16).toUpperCase()} từ ô [${idx}]` : `Main popped 0x${b.toString(16).toUpperCase()} from slot [${idx}]`);
+    }
+    function rbReset() {
+      rbBuf.fill(null); rbHead = 0; rbTail = 0; rbSeq = 0xA0;
+      renderRb(window.embLang === "vi" ? "Đã reset Ring Buffer (0 byte malloc)." : "Ring Buffer reset (0 bytes malloc).");
+    }
+
+    function renderPool() {
+      const freeCnt = poolUsed.filter(u => !u).length;
+      document.getElementById("pool-stat").textContent = `${freeCnt} / 8 ${window.embLang === "vi" ? "ô rảnh" : "free"}`;
+      document.getElementById("pool-grid").innerHTML = poolUsed.map((u, i) =>
+        `<button class="pool-blk ${u?'used':''}" onclick="poolFree(${i})"><strong>BLK #${i} (64B)</strong><br>${u ? `USED (pkt#${poolTags[i]})` : 'FREE'}</button>`
+      ).join("");
+    }
+    function poolAlloc() {
+      const idx = poolUsed.indexOf(false);
+      if (idx === -1) return;
+      poolUsed[idx] = true; poolTags[idx] = poolTag++;
+      renderPool();
+    }
+    function poolFree(i) {
+      if (!poolUsed[i]) return;
+      poolUsed[i] = false; poolTags[i] = 0;
+      renderPool();
+    }
+    function poolReset() { poolUsed.fill(false); poolTags.fill(0); poolTag = 1; renderPool(); }
+
+    function renderQuiz() {
+      const c = document.getElementById("quiz-container");
+      let score = 0;
+      c.innerHTML = QUIZ.map((item, qi) => {
+        const t = item[window.embLang];
+        const ch = quizAnswers[qi];
+        if (ch === item.ans) score++;
+        const opts = t.opts.map((o, oi) => {
+          let cls = "quiz-opt";
+          if (ch !== undefined) {
+            if (oi === item.ans) cls += " correct";
+            else if (oi === ch) cls += " wrong";
+          }
+          return `<button class="${cls}" ${ch!==undefined?"disabled":""} onclick="answerQuiz(${qi},${oi})">${o}</button>`;
+        }).join("");
+        return `<div class="quiz-item"><div class="quiz-q">${t.q}</div><div class="quiz-opts">${opts}</div>${ch!==undefined?`<div class="quiz-exp">${t.exp}</div>`:""}</div>`;
+      }).join("");
+      document.getElementById("quiz-score").textContent = `${score} / ${QUIZ.length}`;
+    }
+    function answerQuiz(qi, oi) { quizAnswers[qi] = oi; renderQuiz(); }
+    function resetQuiz() { Object.keys(quizAnswers).forEach(k => delete quizAnswers[k]); renderQuiz(); }
+
+    window.onLangChange = function () {
+      renderRb(window.embLang === "vi" ? "Sẵn sàng mô phỏng Producer (ISR) → Consumer (Main)." : "Ready to simulate Producer (ISR) → Consumer (Main).");
+      renderPool();
+      renderQuiz();
+    };
+    initCommon();
+    renderRb(window.embLang === "vi" ? "Sẵn sàng mô phỏng Producer (ISR) → Consumer (Main)." : "Ready to simulate Producer (ISR) → Consumer (Main).");
+    renderPool();
+    renderQuiz();
+  </script>
+</body>
+</html>
